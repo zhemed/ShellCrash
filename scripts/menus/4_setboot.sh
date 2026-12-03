@@ -110,7 +110,6 @@ setboot() {
                 # 非保守模式：没有系统守护进程的 generic 平台也允许切换（走 legacy 启动）
                 echo -e "\033[32m改为使用非保守模式启动服务！！\033[0m"
                 [ "$init_sys" = "generic" ] && echo -e "\033[36m当前平台无系统守护进程，将使用通用启动方式；开机自启需平台 init 调用 $CRASHDIR/start.sh start\033[0m"
-                "$CRASHDIR"/start.sh cronset "ShellCrash初始化"
                 start_old=OFF
                 setconfig start_old "$start_old"
                 "$CRASHDIR"/start.sh stop

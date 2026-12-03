@@ -7,9 +7,6 @@ uninstall() {
     if [ "$res" = '1' ]; then
         #停止服务
         "$CRASHDIR"/start.sh stop 2>/dev/null
-        "$CRASHDIR"/start.sh cronset "clash服务" 2>/dev/null
-        "$CRASHDIR"/start.sh cronset "订阅链接" 2>/dev/null
-        "$CRASHDIR"/start.sh cronset "ShellCrash初始化" 2>/dev/null
         "$CRASHDIR"/start.sh cronset "task.sh" 2>/dev/null
         #移除安装目录
         if [ -n "$CRASHDIR" ] && [ "$CRASHDIR" != '/' ]; then

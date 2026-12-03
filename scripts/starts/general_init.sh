@@ -8,7 +8,7 @@ profile=/etc/profile
 . "$CRASHDIR"/libs/set_cron.sh
 . "$CRASHDIR"/configs/ShellCrash.cfg
 #padavan和华硕环境变量目录设置
-if [ -d "/etc/storage/clash" -o -d "/etc/storage/ShellCrash" ]; then
+if [ -d "/etc/storage/ShellCrash" ]; then
 	i=1
 	while [ ! -w /etc/profile -a "$i" -lt 10 ]; do
 		sleep 3 && i=$((i + 1))

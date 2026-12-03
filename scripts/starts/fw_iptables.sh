@@ -244,7 +244,7 @@ start_iptables() { #iptables配置总入口
         else
             logger "当前设备内核可能缺少x_mark模块支持，已放弃启动相关规则！" 31
         fi
-        [ "$ipv6_redir" = "ON" ] && [ "$crashcore" != clashpre ] && {
+        [ "$ipv6_redir" = "ON" ] && {
             if $ip6table -j MARK -h 2>/dev/null | grep -q '\--set-mark'; then
                 [ "$lan_proxy" = true ] && {
                     [ "$redir_mod" = "Tun模式" -o "$redir_mod" = "混合模式" ] && $ip6table -I FORWARD -o utun -j ACCEPT
