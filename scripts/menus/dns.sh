@@ -1,80 +1,45 @@
 #!/bin/sh
 # Copyright (C) zhemed
+# DNS 设置：固定 MIX 模式（CN 域名 realip，其余 fake-ip）
 
 [ -n "$__IS_MODULE_DNS_LOADED" ] && return
 __IS_MODULE_DNS_LOADED=1
 
-set_dns_mod() { #DNS模式设置
+set_dns_mod() { #DNS设置
 	[ -z "$hosts_opt" ] && hosts_opt=ON
     [ -z "$dns_protect" ] && dns_protect=ON
 	[ -z "$ecs_subnet" ] && ecs_subnet=OFF
     echo "-----------------------------------------------"
-    echo -e "当前DNS运行模式为：\033[47;30m $dns_mod \033[0m"
-    echo -e "\033[33m切换模式后需要手动重启服务以生效！\033[0m"
+    echo -e "当前DNS运行模式为：\033[47;30mMIX\033[0m	（CN域名realip，其他fake-ip）"
+    echo -e "\033[33m修改后需要手动重启服务以生效！\033[0m"
     echo "-----------------------------------------------"
-	echo -e " 1 MIX模式：  \033[32mCN域名realip其他fake-ip分流\033[0m"
-	echo -e " 2 Route模式：\033[32mCN域名realip其他dns2proxy分流\033[0m"
-    echo -e " 3 Redir模式：\033[33m不安全,需搭配第三方DNS服务使用\033[0m"
-	echo "-----------------------------------------------"
-    echo -e " 4 DNS防泄漏：  \033[36m$dns_protect\033[0m	———启用时少量网站可能连接卡顿"
-    echo -e " 5 Hosts优化：  \033[36m$hosts_opt\033[0m	———调用本机hosts并劫持NTP服务"
-	echo -e " 6 ECS优化：    \033[36m$ecs_subnet\033[0m	———解决CDN下载浪费流量等问题"
-    echo -e " 7 DNS劫持端口：\033[36m$dns_redir_port\033[0m	———用于兼容第三方DNS服务"
-    [ "$dns_mod" = "mix" ] &&
-    echo -e " 8 管理MIX模式\033[33mFake-ip过滤列表\033[0m"
-    echo -e " 9 修改\033[36mDNS服务器\033[0m"
+    echo -e " 1 DNS防泄漏：  \033[36m$dns_protect\033[0m	———启用时少量网站可能连接卡顿"
+    echo -e " 2 Hosts优化：  \033[36m$hosts_opt\033[0m	———调用本机hosts并劫持NTP服务"
+	echo -e " 3 ECS优化：    \033[36m$ecs_subnet\033[0m	———解决CDN下载浪费流量等问题"
+    echo -e " 4 DNS劫持端口：\033[36m$dns_redir_port\033[0m	———用于兼容第三方DNS服务"
+    echo -e " 5 管理MIX模式\033[33mFake-ip过滤列表\033[0m"
+    echo -e " 6 修改\033[36mDNS服务器\033[0m"
 	echo "-----------------------------------------------"
     echo " 0 返回上级菜单"
     read -p "请输入对应数字 > " num
     case "$num" in
     0) ;;
     1)
-        if echo "$crashcore" | grep -q 'singbox'; then
-            dns_mod=mix
-            setconfig dns_mod $dns_mod
-            echo "-----------------------------------------------"
-            echo -e "\033[36m已设为 $dns_mod 模式！！\033[0m"
-        else
-            echo -e "\033[31m当前内核不支持的功能！！！\033[0m"
-            sleep 1
-        fi
-		set_dns_mod
-    ;;
-    2)
-        if echo "$crashcore" | grep -q 'singbox'; then
-            dns_mod=route
-            setconfig dns_mod $dns_mod
-            echo "-----------------------------------------------"
-            echo -e "\033[36m已设为 $dns_mod 模式！！\033[0m"
-        else
-            echo -e "\033[31m当前内核不支持的功能！！！\033[0m"
-            sleep 1
-        fi
-		set_dns_mod
-    ;;
-    3)
-        dns_mod=redir_host
-        setconfig dns_mod $dns_mod
-        echo "-----------------------------------------------"
-        echo -e "\033[36m已设为 $dns_mod 模式！！\033[0m"
-		set_dns_mod
-    ;;
-    4)
         [ "$dns_protect" = "ON" ] && dns_protect=OFF || dns_protect=ON
         setconfig dns_protect $dns_protect
         set_dns_mod
 	;;
-    5)
+    2)
 		[ "$hosts_opt" = "ON" ] && hosts_opt=OFF || hosts_opt=ON
         setconfig hosts_opt $hosts_opt
         set_dns_mod
 	;;
-    6)
+    3)
 		[ "$ecs_subnet" = "ON" ] && ecs_subnet=OFF || ecs_subnet=ON
 		setconfig ecs_subnet "$ecs_subnet"
 		set_dns_mod
 	;;
-    7)
+    4)
         echo "-----------------------------------------------"
         echo -e "\033[31m仅限搭配第三方DNS服务(AdGuard、SmartDNS……)使用！\033[0m"
 		echo -e "\033[33m设置为第三方DNS服务的监听端口即可修改防火墙劫持！\n建议在第三方DNS服务中将上游DNS指向【localhost:$dns_port】\033[0m"
@@ -84,11 +49,7 @@ set_dns_mod() { #DNS模式设置
 			dns_redir_port="$dns_port"
 			setconfig dns_redir_port
 		elif [ "$num" -lt 65535 -a "$num" -ge 1 ];then
-			if ckcmd netstat;then
-				port_test=$(netstat -ntul | grep -E ":$num[[:space:]]")
-			else
-				port_test=0
-			fi
+			port_test=$(netstat -ntul 2>/dev/null | grep -E ":$num[[:space:]]")
 			if [ -n "$port_test" ];then
 				dns_redir_port="$num"
 				setconfig dns_redir_port "$dns_redir_port"
@@ -101,12 +62,11 @@ set_dns_mod() { #DNS模式设置
         sleep 1
         set_dns_mod
 	;;
-    8)
-        echo "-----------------------------------------------"
+    5)
         fake_ip_filter
         set_dns_mod
 	;;
-    9)
+    6)
         set_dns_adv
         set_dns_mod
     ;;

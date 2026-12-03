@@ -11,7 +11,7 @@ settings() { #功能设置
 		sniffer=OFF
 		echo "$crashcore" | grep -q 'singbox' && sniffer=ON
 	}
-	[ -z "$dns_mod" ] && dns_mod='redir_host'
+	[ -z "$dns_mod" ] && dns_mod='mix'
     #
     echo "-----------------------------------------------"
     echo -e "\033[30;47m欢迎使用功能设置菜单：\033[0m"

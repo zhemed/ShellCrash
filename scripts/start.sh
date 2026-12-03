@@ -57,21 +57,6 @@ restart)
     $0 stop
     $0 start
     ;;
-debug)
-    [ -n "$(pidof CrashCore)" ] && $0 stop >/dev/null #禁止多实例
-    stop_firewall >/dev/null                          #清理路由策略
-    bfstart
-    if [ -n "$2" ]; then
-        sed -i "s/\"level\": \"info\"/\"level\": \"$2\"/" "$TMPDIR"/jsons/log.json 2>/dev/null
-        [ "$3" = flash ] && dir="$CRASHDIR" || dir="$TMPDIR"
-        $COMMAND >"$dir"/debug.log 2>&1 &
-        sleep 2
-        logger "已运行debug模式!如需停止，请使用重启/停止服务功能！" 33
-    else
-        $COMMAND >/dev/null 2>&1 &
-    fi
-    afstart
-    ;;
 *)
     "$1" "$2" "$3" "$4" "$5" "$6" "$7"
     ;;

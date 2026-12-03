@@ -28,7 +28,6 @@ cp -a scripts/. "$TMP"/
 # 2. 公共列表与数据文件（与 install.sh/init.sh 既有约定一致）
 cp -f public/fake_ip_filter.list "$TMP"/fake_ip_filter.list
 cp -f public/fallback_filter.list "$TMP"/fallback_filter.list
-cp -f public/servers.list "$TMP"/servers.list
 cp -f bin/geodata/china_ip_list.txt "$TMP"/cn_ip.txt
 cp -f bin/geodata/china_ipv6_list.txt "$TMP"/cn_ipv6.txt
 cp -f version "$TMP"/version

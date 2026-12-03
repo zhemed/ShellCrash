@@ -71,7 +71,6 @@ ckstatus() { #脚本启动前检查
         checkport
     fi
     corename=SingBox
-    [ -f "$TMPDIR"/debug.log -o -f "$CRASHDIR"/debug.log -a -n "$PID" ] && auto="\033[33m并处于debug状态！\033[0m"
     #输出状态
     echo "-----------------------------------------------"
     echo -e "\033[30;46m欢迎使用ShellCrash！\033[0m		版本：$versionsh_l"
@@ -141,8 +140,7 @@ main_menu() {
     echo -e " 3 \033[31m停止服务\033[0m"
     echo -e " 4 \033[33m启动设置\033[0m"
     echo -e " 5 管理\033[36m配置文件\033[0m"
-    echo -e " 6 \033[0m工具与优化\033[0m"
-    echo -e " 7 \033[32m更新与支持\033[0m"
+    echo -e " 6 \033[32m更新与支持\033[0m"
     echo "-----------------------------------------------"
     echo -e " 0 \033[0m退出脚本\033[0m"
     read -p "请输入对应数字 > " num
@@ -180,10 +178,6 @@ main_menu() {
         main_menu
 	;;
     6)
-        . "$CRASHDIR"/menus/8_tools.sh && tools
-        main_menu
-	;;
-    7)
         checkcfg=$(cat "$CFG_PATH")
         . "$CRASHDIR"/menus/9_upgrade.sh && upgrade
         if [ -n "$PID" ]; then
@@ -203,46 +197,11 @@ case "$1" in
 	"")
 		main_menu
     ;;
-	-t)
-		shtype=sh
-		ckcmd bash && shtype=bash
-		$shtype -x "$CRASHDIR"/menu.sh
-    ;;
 	-s)
 		"$CRASHDIR"/start.sh "$2" "$3" "$4" "$5" "$6"
     ;;
 	-i)
 		. "$CRASHDIR"/init.sh 2>/dev/null
-    ;;
-	-st)
-		shtype=sh
-		ckcmd bash && shtype=bash
-		"$shtype" -x "$CRASHDIR"/starts/bfstart.sh
-		. "$CRASHDIR"/starts/start_legacy.sh
-		start_legacy "$COMMAND" 'shellcrash'
-		"$shtype" -x "$CRASHDIR"/starts/afstart.sh
-		"$CRASHDIR"/start.sh stop
-    ;;
-	-d)
-		shtype=sh && [ -n "$(ls -l /bin/sh | grep -o dash)" ] && shtype=bash
-		echo -e "正在测试运行！如发现错误请截图后前往\033[32;4mgithub.com/zhemed/ShellCrash\033[0m咨询"
-		$shtype "$CRASHDIR"/start.sh debug >/dev/null 2>"$TMPDIR"/debug_sh_bug.log
-		$shtype -x "$CRASHDIR"/start.sh debug >/dev/null 2>"$TMPDIR"/debug_sh.log
-		echo -----------------------------------------
-		cat "$TMPDIR"/debug_sh_bug.log | grep 'start\.sh' >"$TMPDIR"/sh_bug
-		if [ -s "$TMPDIR"/sh_bug ]; then
-			while read line; do
-				echo -e "发现错误：\033[33;4m$line\033[0m"
-				grep -A 1 -B 3 "$line" "$TMPDIR"/debug_sh.log
-				echo -----------------------------------------
-			done <"$TMPDIR"/sh_bug
-			rm -rf "$TMPDIR"/sh_bug
-			echo -e "\033[32m测试完成！\033[0m完整执行记录请查看：\033[36m$TMPDIR/debug_sh.log\033[0m"
-		else
-			echo -e "\033[32m测试完成！没有发现问题，请重新启动服务~\033[0m"
-			rm -rf "$TMPDIR"/debug_sh.log
-		fi
-		"$CRASHDIR"/start.sh stop
     ;;
 	-u)
 		. "$CRASHDIR"/menus/uninstall.sh && uninstall
@@ -251,11 +210,9 @@ case "$1" in
 		echo -----------------------------------------
 		echo "欢迎使用ShellCrash"
 		echo -----------------------------------------
-		echo " -t 测试模式"
 		echo " -h 帮助列表"
 		echo " -u 卸载脚本"
 		echo " -i 初始化脚本"
-		echo " -d 测试运行"
 		echo -----------------------------------------
 		echo " crash -s start	启动服务"
 		echo " crash -s stop	停止服务"

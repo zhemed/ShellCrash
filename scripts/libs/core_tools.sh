@@ -56,24 +56,14 @@ core_check(){
 		setconfig COMMAND "$COMMAND" "$CRASHDIR"/configs/command.env && . "$CRASHDIR"/configs/command.env
 		setconfig crashcore "$crashcore"
 		setconfig core_v "$core_v"
-		setconfig custcorelink "$custcorelink"
 		return 0
 	fi
 }
 core_webget(){
 	. "$CRASHDIR"/libs/web_get_bin.sh
 	. "$CRASHDIR"/libs/check_target.sh
-	if [ -z "$custcorelink" ];then
-		[ -z "$zip_type" ] && zip_type='tar.gz'
-		get_bin "$TMPDIR/Coretmp.$zip_type" "bin/$crashcore/${target}-linux-${cpucore}.$zip_type"
-	else
-		case "$custcorelink" in
-			*.tar.gz) zip_type="tar.gz" ;;
-			*.gz)     zip_type="gz" ;;
-			*.upx)    zip_type="upx" ;;
-		esac
-		[ -n "$zip_type" ] && webget "$TMPDIR/Coretmp.$zip_type" "$custcorelink"
-	fi
+	[ -z "$zip_type" ] && zip_type='tar.gz'
+	get_bin "$TMPDIR/Coretmp.$zip_type" "bin/$crashcore/${target}-linux-${cpucore}.$zip_type"
 	#校验内核
 	if [ "$?" = 0 ];then
 		core_check "$TMPDIR/Coretmp.$zip_type"

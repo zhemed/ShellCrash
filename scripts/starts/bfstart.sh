@@ -20,7 +20,7 @@
 . "$CRASHDIR"/starts/check_core.sh
 #缺省值
 [ -z "$redir_mod" ] && redir_mod='Tproxy模式'
-[ -z "$dns_mod" ] && dns_mod='redir_host'
+[ -z "$dns_mod" ] && dns_mod='mix'
 routing_mark=$((fwmark + 2))
 
 makehtml() { #生成面板跳转文件
@@ -44,31 +44,6 @@ makehtml() { #生成面板跳转文件
 </html>
 EOF
 }
-catpac() { #生成pac文件
-    #获取本机host地址
-    [ -n "$host" ] && host_pac=$host
-    [ -z "$host_pac" ] && host_pac=$(ip a 2>&1 | grep -w 'inet' | grep 'global' | grep -E ' 1(92|0|72)\.' | sed 's/.*inet.//g' | sed 's/\/[0-9][0-9].*$//g' | head -n 1)
-    cat >"$TMPDIR"/shellcrash_pac <<EOF
-function FindProxyForURL(url, host) {
-	if (
-		isInNet(host, "0.0.0.0", "255.0.0.0")||
-		isInNet(host, "10.0.0.0", "255.0.0.0")||
-		isInNet(host, "127.0.0.0", "255.0.0.0")||
-		isInNet(host, "224.0.0.0", "224.0.0.0")||
-		isInNet(host, "240.0.0.0", "240.0.0.0")||
-		isInNet(host, "172.16.0.0",  "255.240.0.0")||
-		isInNet(host, "192.168.0.0", "255.255.0.0")||
-		isInNet(host, "169.254.0.0", "255.255.0.0")
-	)
-		return "DIRECT";
-	else
-		return "PROXY $host_pac:$mix_port; DIRECT; SOCKS5 $host_pac:$mix_port"
-}
-EOF
-    compare "$TMPDIR"/shellcrash_pac "$BINDIR"/ui/pac
-    [ "$?" = 0 ] && rm -rf "$TMPDIR"/shellcrash_pac || mv -f "$TMPDIR"/shellcrash_pac "$BINDIR"/ui/pac
-}
-
 #检测网络连接
 [ "$network_check" != "OFF" ] && [ ! -f "$TMPDIR"/crash_start_time ] && ckcmd ping && . "$CRASHDIR"/starts/check_network.sh && check_network
 [ ! -d "$BINDIR"/ui ] && mkdir -p "$BINDIR"/ui
@@ -88,7 +63,6 @@ if [ -f "$CRASHDIR"/ui/CNAME -a ! -f "$BINDIR"/ui/CNAME ]; then
 	cp -rf "$CRASHDIR"/ui "$BINDIR"
 fi
 [ ! -s "$BINDIR"/ui/index.html ] && makehtml #如没有面板则创建跳转界面
-catpac                                       #生成pac文件
 #内核及内核配置文件检查
 . "$CRASHDIR"/starts/singbox_check.sh && singbox_check
 [ -d "$TMPDIR"/jsons ] && rm -rf "$TMPDIR"/jsons/* || mkdir -p "$TMPDIR"/jsons #准备目录
@@ -105,7 +79,4 @@ fi
 		[ "$ipv6_redir" = "ON" ] && ck_cn_ipv6
 	}
 }
-#清理debug日志
-rm -rf /tmp/ShellCrash/debug.log
-rm -rf "$CRASHDIR"/debug.log
 exit 0

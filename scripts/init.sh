@@ -42,6 +42,7 @@ setconfig firewall_mod iptables
 setconfig redir_mod Tproxy模式
 setconfig firewall_area 1
 setconfig crashcore singbox
+setconfig dns_mod mix
 
 #更新源（安装来源）
 [ -n "$url" ] && setconfig update_url "$url"
@@ -66,10 +67,9 @@ fi
 
 #准备运行目录
 mkdir -p "$CRASHDIR"/jsons
-mkdir -p "$CRASHDIR"/tools
 mkdir -p "$CRASHDIR"/ruleset
 #安装包根目录的公共列表归位
-for file in fake_ip_filter mac web_save servers.list fake_ip_filter.list fallback_filter.list; do
+for file in fake_ip_filter mac web_save fake_ip_filter.list fallback_filter.list; do
     mv -f "$CRASHDIR"/"$file" "$CRASHDIR"/configs/"$file" 2>/dev/null
 done
 #清理安装包缓存

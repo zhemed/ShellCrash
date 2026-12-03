@@ -10,7 +10,7 @@
 [ -z "$multiport" ] && multiport='22,80,443,8080,8443'
 [ "$common_ports" = "ON" ] && ports="-m multiport --dports $multiport"
 [ -z "$redir_mod" ] && redir_mod='Tproxy模式'
-[ -z "$dns_mod" ] && dns_mod='redir_host'
+[ -z "$dns_mod" ] && dns_mod='mix'
 
 #设置策略路由（Tproxy）
 ip route add local default dev lo table $table 2>/dev/null

@@ -99,13 +99,8 @@ EOF
 		. "$CRASHDIR"/libs/get_ecsip.sh
 		client_subnet='"client_subnet": "'"$ecs_address"'",'
 	}
-    #根据dns模式生成
-    [ "$dns_mod" = "redir_host" ] && {
-        global_dns=dns_proxy
-        direct_dns='{ "inbound": [ "dns-in" ], "server": "dns_direct" }'
-    }
-    [ "$dns_mod" = "fake-ip" ] || [ "$dns_mod" = "mix" ] && {
-        global_dns=dns_fakeip
+    #MIX 模式：CN 域名 realip，其他 fake-ip
+    global_dns=dns_fakeip
         fake_ip_filter_domain=$(cat ${CRASHDIR}/configs/fake_ip_filter ${CRASHDIR}/configs/fake_ip_filter.list 2>/dev/null | grep -Ev '#|\*|\+|Mijia' | sed '/^\s*$/d' | awk '{printf "\"%s\", ",$1}' | sed 's/, $//')
         fake_ip_filter_suffix=$(cat ${CRASHDIR}/configs/fake_ip_filter ${CRASHDIR}/configs/fake_ip_filter.list 2>/dev/null | grep -v '.\*' | grep -E '\*|\+' | sed 's/^[*+]\.//' | awk '{printf "\"%s\", ",$1}' | sed 's/, $//')
         fake_ip_filter_regex=$(cat ${CRASHDIR}/configs/fake_ip_filter ${CRASHDIR}/configs/fake_ip_filter.list 2>/dev/null | grep '.\*' | sed 's/\./\\\\./g' | sed 's/\*/.\*/' | sed 's/^+/.\+/' | awk '{printf "\"%s\", ",$1}' | sed 's/, $//')
@@ -113,17 +108,11 @@ EOF
         [ -n "$fake_ip_filter_suffix" ] && fake_ip_filter_suffix="{ \"domain_suffix\": [$fake_ip_filter_suffix], \"server\": \"dns_direct\" },"
         [ -n "$fake_ip_filter_regex" ] && fake_ip_filter_regex="{ \"domain_regex\": [$fake_ip_filter_regex], \"server\": \"dns_direct\" },"
         proxy_dns='{ "query_type": ["A", "AAAA"], "server": "dns_fakeip", "strategy": "'"$strategy"'", "rewrite_ttl": 1 }'
-        #mix模式插入fakeip过滤规则
-        [ "$dns_mod" = "mix" ] && direct_dns='{ "rule_set": ["cn"], "server": "dns_direct" },'
-    }
-    [ "$dns_mod" = "route" ] && {
-        global_dns=dns_proxy
-        direct_dns='{ "rule_set": ["cn"], "server": "dns_direct" }'
-    }
+    direct_dns='{ "rule_set": ["cn"], "server": "dns_direct" },'
     #防泄露设置
     [ "$dns_protect" = "OFF" ] && sed -i 's/"server": "dns_proxy"/"server": "dns_direct"/g' "$TMPDIR"/jsons/route.json
     #生成add_rule_set.json
-    [ "$dns_mod" = "mix" ] || [ "$dns_mod" = "route" ] && ! grep -Eq '"tag" *:[[:space:]]*"cn"' "$CRASHDIR"/jsons/*.json && {
+    ! grep -Eq '"tag" *:[[:space:]]*"cn"' "$CRASHDIR"/jsons/*.json && {
         cat >"$TMPDIR"/jsons/add_rule_set.json <<EOF
 {
   "route": {
