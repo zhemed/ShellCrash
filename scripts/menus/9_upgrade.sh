@@ -463,7 +463,7 @@ setgeo() {
 				for file in cn_ip.txt cn_ipv6.txt geoip.db geosite.db;do
 					rm -rf $CRASHDIR/$file
 				done
-				for var in china_ip_list_v china_ipv6_list_v geoip_cn_v geosite_cn_v srs_geoip_cn_v srs_geosite_cn_v srs_v;do
+				for var in china_ip_list_v china_ipv6_list_v geoip_cn_v geosite_cn_v;do
 					setconfig $var
 				done
 				rm -rf $CRASHDIR/ruleset/*

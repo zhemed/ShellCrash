@@ -192,6 +192,7 @@ sed -i '/shellclash/d' /etc/passwd
 sed -i '/shellclash/d' /etc/group
 rm -rf /etc/init.d/clash
 rm -rf "$CRASHDIR"/rules
+rm -f "$CRASHDIR"/singbox_providers.list "$CRASHDIR"/configs/singbox_providers.list
 [ "$systype" = "mi_snapshot" -a "$CRASHDIR" != '/data/clash' ] && rm -rf /data/clash
 for file in webget.sh misnap_init.sh core.new; do
     rm -f "$CRASHDIR/$file"
