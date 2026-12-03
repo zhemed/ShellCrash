@@ -9,10 +9,10 @@ __IS_MODULE_4_SETBOOT_LOADED=1
 
 allow_autostart() {
     ok=1
-    # 平台 init 已有调用时直接视为已设置；否则向配置的 boot_hook 写入受管启动块
+    # 平台 init 已有调用时直接视为已设置；否则写入受管启动块（自动选择钩子文件）
     if boot_hook_detected; then
         ok=0
-    elif [ -n "$boot_hook" ] && boot_hook_add; then
+    elif boot_hook_add; then
         ok=0
     fi
     [ "$ok" = 0 ] && rm -rf "$CRASHDIR"/.dis_startup
@@ -20,7 +20,7 @@ allow_autostart() {
 }
 
 disable_autostart() {
-    [ -n "$boot_hook" ] && boot_hook_del
+    boot_hook_del
     touch "$CRASHDIR"/.dis_startup
 }
 
@@ -86,12 +86,12 @@ setboot() {
                 echo -e "\033[32m已清除启动钩子配置！\033[0m"
                 ;;
             *)
-                if [ -f "$bh" ]; then
+                if [ -d "$(dirname "$bh")" ]; then
                     setconfig boot_hook "$bh"
                     boot_hook="$bh"
                     [ -w "$bh" ] && echo -e "\033[32m已设置启动钩子：$bh\033[0m" || echo -e "\033[33m已设置，但文件不可写，只能检测不能写入！\033[0m"
                 else
-                    echo -e "\033[31m文件不存在：$bh\033[0m"
+                    echo -e "\033[31m目录不存在：$bh\033[0m"
                 fi
                 ;;
             esac

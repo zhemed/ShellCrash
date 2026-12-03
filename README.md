@@ -1,6 +1,6 @@
 # ShellCrash（自维护精简版）
 
-基于 ShellCrash 1.9.4 的自维护版本，使用 **官方 sing-box（Linux musl 静态构建）** 内核，固定 **Tproxy 模式 + iptables**，**仅劫持局域网流量**。
+基于 ShellCrash 1.9.4 的 iKuai 专用自维护版本（版本号 1.9.4-ikuai），使用 **官方 sing-box（Linux musl 静态构建）** 内核，固定 **Tproxy 模式 + iptables**，**仅劫持局域网流量**。
 
 > 与上游版本的区别：不提供 Clash / Meta / SingBoxR 内核，不包含 Redir / 混合 / Tun / 旁路转发模式，不包含内置面板与 Docker 部署。
 
