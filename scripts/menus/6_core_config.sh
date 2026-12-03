@@ -26,7 +26,7 @@ override(){ #配置文件覆写
 	echo -e " 5 \033[32m自定义\033[0m高级功能"
 	[ "$disoverride" != 1 ] && echo -e " 9 \033[33m禁用\033[0m配置文件覆写"
 	echo "-----------------------------------------------"
-	[ "$inuserguide" = 1 ] || echo -e " 0 返回上级菜单"
+	echo -e " 0 返回上级菜单"
 	read -p "请输入对应数字 > " num
 	case "$num" in
 	0)
@@ -75,11 +75,9 @@ override(){ #配置文件覆写
 jump_core_config(){ #调用工具下载
 	. "$CRASHDIR"/starts/core_config.sh && get_core_config
 	if [ "$?" = 0 ];then
-		if [ "$inuserguide" != 1 ];then
-			read -p "是否启动服务以使配置文件生效？(1/0) > " res
-			[ "$res" = 1 ] && start_core || main_menu
-			exit;
-		fi
+		read -p "是否启动服务以使配置文件生效？(1/0) > " res
+		[ "$res" = 1 ] && start_core || main_menu
+		exit;
 	fi
 }
 set_core_config_link(){ #直接导入配置
@@ -137,7 +135,7 @@ set_core_config(){
 	echo -e " 5 \033[36m还原\033[0m配置文件"
 	echo -e " 6 自定义浏览器UA  \033[32m$user_agent\033[0m"
 	echo "-----------------------------------------------"
-	[ "$inuserguide" = 1 ] || echo -e " 0 返回上级菜单"
+	echo -e " 0 返回上级菜单"
 	read -p "请输入对应数字 > " num
 	case "$num" in
 	0)

@@ -43,6 +43,17 @@ setconfig redir_mod Tproxy模式
 setconfig firewall_area 1
 setconfig crashcore singbox
 setconfig dns_mod mix
+#默认启用 CN-IP 直连
+setconfig cn_ip_route ON
+#自动识别并启用IPv6
+[ -n "$(ip a 2>&1 | grep -w 'inet6' | grep -E 'global' | sed 's/.*inet6.//g' | sed 's/scope.*$//g')" ] && {
+	setconfig ipv6_redir ON
+	setconfig ipv6_support ON
+	setconfig ipv6_dns ON
+	setconfig cn_ipv6_route ON
+}
+#确保IPv4转发已开启
+[ "$(cat /proc/sys/net/ipv4/ip_forward 2>/dev/null)" = "0" ] && sysctl -w net.ipv4.ip_forward=1 >/dev/null 2>&1
 
 #更新源（安装来源）
 [ -n "$url" ] && setconfig update_url "$url"

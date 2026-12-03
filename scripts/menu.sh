@@ -77,16 +77,6 @@ ckstatus() { #脚本启动前检查
     fi
     echo -e "项目主页：\033[36;4mhttps://github.com/zhemed/ShellCrash\033[0m"
     echo "-----------------------------------------------"
-    #检查新手引导
-    if [ -z "$userguide" ]; then
-        userguide=1
-        setconfig userguide 1
-        . "$CRASHDIR"/menus/8_tools.sh && userguide
-		. "$CRASHDIR"/configs/ShellCrash.cfg
-        #引导结束后重新输出完整状态，避免面板缺少头部
-        ckstatus
-        return
-    fi
     #检查执行权限
     [ ! -x "$CRASHDIR"/start.sh ] && chmod +x "$CRASHDIR"/start.sh
     #检查/tmp内核文件
