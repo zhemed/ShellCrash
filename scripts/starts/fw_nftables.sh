@@ -161,7 +161,7 @@ start_nftables() { #nftables配置总入口
     nft add table inet shellcrash 2>/dev/null
     nft flush table inet shellcrash 2>/dev/null
     #公网访问防火墙
-    [ "$fw_wan" != OFF ] && [ "$systype" != 'container' ] && start_nft_wan
+    [ "$fw_wan" != OFF ] && start_nft_wan
     #启动DNS劫持
     [ "$firewall_area" -le 3 ] && {
         [ "$lan_proxy" = true ] && start_nft_dns prerouting prerouting #局域网dns转发

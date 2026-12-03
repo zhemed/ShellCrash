@@ -41,7 +41,7 @@ makehtml() { #生成面板跳转文件
         <h3>本机未安装管理面板，可通过 Clash API 访问，或自行配置在线面板</h3>
     </div>
 </body>
-</html
+</html>
 EOF
 }
 catpac() { #生成pac文件
@@ -128,4 +128,3 @@ fi
 rm -rf /tmp/ShellCrash/debug.log
 rm -rf "$CRASHDIR"/debug.log
 exit 0
-

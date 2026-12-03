@@ -6,8 +6,6 @@ check_autostart(){
 		[ ! -f "$CRASHDIR"/.dis_startup ] && return 0
 	elif ckcmd systemctl; then
 		[ "$(systemctl is-enabled shellcrash.service 2>&1)" = enabled ] && return 0
-	elif grep -q 's6' /proc/1/comm; then
-		[ -f /etc/s6-overlay/s6-rc.d/user/contents.d/afstart ] && return 0
 	elif rc-status -r >/dev/null 2>&1; then
 		rc-update show default | grep -q "shellcrash" && return 0
 	else

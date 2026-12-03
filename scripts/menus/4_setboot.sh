@@ -7,7 +7,6 @@ __IS_MODULE_4_SETBOOT_LOADED=1
 allow_autostart() {
     [ -f /etc/rc.common -a "$(cat /proc/1/comm)" = "procd" ] && /etc/init.d/shellcrash enable
     ckcmd systemctl && systemctl enable shellcrash.service >/dev/null 2>&1
-    grep -q 's6' /proc/1/comm && touch /etc/s6-overlay/s6-rc.d/user/contents.d/afstart
     rc-status -r >/dev/null 2>&1 && rc-update add shellcrash default >/dev/null 2>&1
     rm -rf "$CRASHDIR"/.dis_startup
 }
@@ -15,7 +14,6 @@ allow_autostart() {
 disable_autostart() {
     [ -d /etc/rc.d ] && cd /etc/rc.d && rm -rf *shellcrash >/dev/null 2>&1 && cd - >/dev/null
     ckcmd systemctl && systemctl disable shellcrash.service >/dev/null 2>&1
-    grep -q 's6' /proc/1/comm && rm -rf /etc/s6-overlay/s6-rc.d/user/contents.d/afstart
     rc-status -r >/dev/null 2>&1 && rc-update del shellcrash default >/dev/null 2>&1
     touch "$CRASHDIR"/.dis_startup
 }
@@ -64,7 +62,7 @@ setboot() {
                 setconfig start_old "$start_old"
                 "$CRASHDIR"/start.sh stop
             else
-                if grep -qE 'procd|systemd|s6' /proc/1/comm || rc-status -r >/dev/null 2>&1; then
+                if grep -qE 'procd|systemd' /proc/1/comm || rc-status -r >/dev/null 2>&1; then
                     echo -e "\033[32m改为使用系统守护进程启动服务！！\033[0m"
                     "$CRASHDIR"/start.sh cronset "ShellCrash初始化"
                     start_old=OFF
