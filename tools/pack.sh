@@ -29,7 +29,6 @@ cp -a scripts/. "$TMP"/
 cp -f public/fake_ip_filter.list "$TMP"/fake_ip_filter.list
 cp -f public/fallback_filter.list "$TMP"/fallback_filter.list
 cp -f public/servers.list "$TMP"/servers.list
-cp -f public/task.list "$TMP"/task.list
 cp -f bin/geodata/china_ip_list.txt "$TMP"/cn_ip.txt
 cp -f bin/geodata/china_ipv6_list.txt "$TMP"/cn_ipv6.txt
 cp -f version "$TMP"/version

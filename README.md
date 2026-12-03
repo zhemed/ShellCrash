@@ -6,12 +6,13 @@
 
 ## 特性
 
-- 官方 SagerNet sing-box 内核（1.13.18，amd64 / arm64）
+- 仅服务本机 iKuai（arm64），官方 SagerNet sing-box 内核（1.13.18）
 - Tproxy 透明代理（TCP + UDP），iptables 后端
 - 仅劫持局域网流量（不改本机流量、无旁路由转发）
 - 支持 IPv6、CN-IP 绕过、QUIC 过滤、容器/虚拟机网段劫持
+- 与 iKuai 平台集成：`/init` 启动钩子、读写 `/etc/crontabs`（仅系统任务，不含 ShellCrash 定时任务）
 - 支持 Clash API，可自行接入在线面板
-- 开机自启：systemd / procd / OpenRC / 平台自定义 init（如 iKuai 的 `/init`）
+- 开机自启：平台 init 调用 `start.sh start`（iKuai 的 `/init`），尊重 `.dis_startup`
 - 内核、CN-IP、规则集等资源均由本仓库托管，更新源固定为本仓库
 
 ## 环境要求
@@ -45,10 +46,10 @@ export url='https://zrco.cc/gh/zhemed/ShellCrash/main' && bash -c "$(curl -kfsSl
 export url='https://raw.githubusercontent.com/zhemed/ShellCrash/main' && wget -q --no-check-certificate -O /tmp/install.sh $url/install.sh && bash /tmp/install.sh && . /etc/profile &> /dev/null
 ```
 
-安装过程中按提示选择：
+安装脚本固定使用：
 
-1. 安装目录（如 `/usr/share/ShellCrash`）
-2. 命令别名（`crash` / `sc` / `mm` 或自定义）
+- 安装目录：`/usr/share/ShellCrash`（可用环境变量 `CRASHDIR` 覆盖）
+- 命令别名：默认 `sc`（可用环境变量 `my_alias` 覆盖，如 `my_alias=crash`）
 
 ## 使用
 
@@ -63,19 +64,18 @@ crash -h     # 查看帮助
 
 ## 开机自启
 
-- 系统有 systemd / procd / OpenRC：菜单「4 启动设置」中启用；
-- 无系统守护进程的平台（如 iKuai 的 `/init`）：由平台 init 调用
+- 平台 init 调用
 
   ```sh
   "$CRASHDIR"/start.sh start
   ```
 
-  ShellCrash 会自动识别该启动钩子（也支持在「启动设置 → 7 平台启动钩子」中指定 `boot_hook` 文件）。
+  ShellCrash 会自动识别该启动钩子（也支持在「启动设置 → 3 平台启动钩子」中指定 `boot_hook` 文件）。
   平台约定与 `.dis_startup` 语义见 [docs/autostart.md](docs/autostart.md)。
 
 ## 更新 / 卸载
 
-菜单「9 更新与支持」：
+菜单「7 更新与支持」：
 
 - 更新管理脚本、内核、数据库文件
 - 切换安装源
@@ -89,6 +89,8 @@ crash -h     # 查看帮助
 | 代理模式 | 仅 Tproxy（iptables） | Redir / 混合 / Tproxy / Tun / 旁路转发 |
 | 劫持范围 | 仅局域网 | 本机 / 局域网+本机 / 纯净模式 / 主-旁转发 |
 | 内置面板 | 无（可用 Clash API 接入在线面板） | 部分版本带面板 |
+| 架构 | 仅 arm64 | 多架构 |
+| 附加功能 | 无 TG Bot / DDNS / 网关分享 / 定时任务 | 视版本而定 |
 | 资源托管 | 全部自托管于本仓库 | 依赖上游/第三方源 |
 
 ## 开发与打包

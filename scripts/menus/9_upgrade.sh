@@ -23,10 +23,6 @@ upgrade() {
         echo -e "\033[30;47m欢迎使用更新功能：\033[0m"
         echo "-----------------------------------------------"
         echo -e "当前目录(\033[32m$CRASHDIR\033[0m)剩余空间：\033[36m$(dir_avail "$CRASHDIR" -h)\033[0m"
-        [ "$(dir_avail "$CRASHDIR")" -le 5120 ] && [ "$CRASHDIR" = "$BINDIR" ] && {
-            echo -e "\033[33m当前目录剩余空间较低，建议开启小闪存模式！\033[0m"
-            sleep 1
-        }
         echo "-----------------------------------------------"
         echo -e " 1 更新\033[36m管理脚本    \033[33m$versionsh_l\033[0m > \033[32m$version_new \033[36m$release_type\033[0m"
         echo -e " 2 切换\033[33m内核文件    \033[33m$core_v\033[0m > \033[32m$core_v_new\033[0m"
@@ -35,8 +31,7 @@ upgrade() {
         echo -e " 5 查看\033[32mPAC\033[0m自动代理配置"
         echo "-----------------------------------------------"
         echo -e " 6 切换\033[36m安装源\033[0m及\033[36m安装版本\033[0m"
-        echo -e " 7 \033[32m配置自动更新\033[0m"
-        echo -e " 8 \033[31m卸载ShellCrash\033[0m"
+        echo -e " 7 \033[31m卸载ShellCrash\033[0m"
         echo "-----------------------------------------------"
         echo -e " 99 \033[36m鸣谢！\033[0m"
         echo "-----------------------------------------------"
@@ -68,9 +63,6 @@ upgrade() {
             setserver
             ;;
         7)
-            . "$CRASHDIR"/menus/5_task.sh && task_add
-            ;;
-        8)
             . "$CRASHDIR"/menus/uninstall.sh && uninstall
             ;;
         99)
@@ -150,24 +142,6 @@ setscripts(){
 }
 
 #更新内核
-setcpucore(){ #手动设置内核架构
-	cpucore_list="arm64 amd64"
-	echo "-----------------------------------------------"
-	echo -e "\033[31m仅适合脚本无法正确识别核心或核心无法正常运行时使用！\033[0m"
-	echo -e "当前可供在线下载的处理器架构为："
-	echo $cpucore_list | awk -F " " '{for(i=1;i<=NF;i++) {print i" "$i }}'
-	echo "-----------------------------------------------"
-	read -p "请输入对应数字 > " num
-	[ -n "$num" ] && setcpucore=$(echo $cpucore_list | awk '{print $"'"$num"'"}' )
-	if [ -z "$setcpucore" ];then
-		echo -e "\033[31m请输入正确的处理器架构！\033[0m"
-		sleep 1
-		cpucore=""
-	else
-		cpucore=$setcpucore
-		setconfig cpucore $cpucore
-	fi
-}
 setcoretype(){ #自定义内核固定为sing-box类型
 	crashcore=singbox
 }
@@ -189,10 +163,9 @@ getcore(){ #下载内核文件
 		[ -z "$custcorelink" ] && error_down
 	;;
 	*)
-		echo -e "\033[31m核心文件下载成功但校验失败！请尝试手动指定CPU版本\033[0m"
+		echo -e "\033[31m核心文件下载成功但校验失败！请检查内核文件是否匹配 arm64 架构\033[0m"
 		rm -rf ${TMPDIR}/core_new
 		rm -rf ${TMPDIR}/core_new.tar.gz
-		setcpucore
 	;;
 	esac
 }
@@ -201,7 +174,6 @@ setcustcore(){ #自定义内核
 	echo "-----------------------------------------------"
 	echo -e "\033[36m内置内核由本项目托管维护；自定义内核源自互联网，致谢各位开发者！\033[0m"
 	echo -e "\033[33m自定义内核未经过完整适配，使用出现问题请自行解决！\033[0m"
-	echo -e "\033[31m自定义内核已适配定时任务，但不支持小闪存模式！\033[0m"
 	echo -e "\033[32m如遇到网络错误请先启动ShellCrash服务！\033[0m"
 	[ -n "$custcore" ] && {
 	echo "-----------------------------------------------"
@@ -253,8 +225,6 @@ setcore() {
         echo -e "2 \033[36m使用自定义内核\033[0m	$custcore"
         echo -e "3 \033[32m更新当前内核\033[0m"
         echo "-----------------------------------------------"
-        echo "9 手动指定处理器架构"
-        echo "-----------------------------------------------"
         echo "0 返回上级菜单"
         read -p "请输入对应数字 > " num
         case "$num" in
@@ -272,10 +242,6 @@ setcore() {
             ;;
         3)
             getcore
-            break
-            ;;
-        9)
-            setcpucore
             break
             ;;
         *)
@@ -390,7 +356,6 @@ setcustgeo() {
 		echo "-----------------------------------------------"
 		echo -e "\033[36m此处数据库均源自互联网采集，此处致谢各位开发者！\033[0m"
 		echo -e "\033[32m请点击或复制链接前往项目页面查看具体说明！\033[0m"
-		echo -e "\033[31m自定义数据库不支持定时任务及小闪存模式！\033[0m"
 		echo -e "\033[33m如遇到网络错误请先启动ShellCrash服务！\033[0m"
 		echo -e "\033[0m请选择需要更新的数据库项目来源：\033[0m"
 		echo "-----------------------------------------------"
@@ -463,7 +428,7 @@ setgeo() {
 				for file in cn_ip.txt cn_ipv6.txt geoip.db geosite.db;do
 					rm -rf $CRASHDIR/$file
 				done
-				for var in china_ip_list_v china_ipv6_list_v geoip_cn_v geosite_cn_v;do
+				for var in china_ip_list_v china_ipv6_list_v;do
 					setconfig $var
 				done
 				rm -rf $CRASHDIR/ruleset/*
@@ -492,7 +457,6 @@ getcrt(){
 		error_down
 	else
 		echo "-----------------------------------------------"
-		[ "$systype" = 'mi_snapshot' ] && cp -f "$TMPDIR"/ca-certificates.crt $CRASHDIR/tools #镜像化设备特殊处理
 		[ -f $openssldir/certs ] && rm -rf $openssldir/certs #如果certs不是目录而是文件则删除并创建目录
 		mkdir -p $openssldir/certs
 		mv -f "$TMPDIR"/ca-certificates.crt $crtdir

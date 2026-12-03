@@ -1,5 +1,6 @@
 #!/bin/sh
 # Copyright (C) zhemed
+# 启动前准备：生成内核配置、检查内核与数据库、准备面板占位文件
 
 #初始化目录
 [ -z "$CRASHDIR" ] && CRASHDIR=$( cd $(dirname $0);cd ..;pwd)
@@ -46,7 +47,6 @@ EOF
 catpac() { #生成pac文件
     #获取本机host地址
     [ -n "$host" ] && host_pac=$host
-    [ -z "$host_pac" ] && host_pac=$(ubus call network.interface.lan status 2>&1 | grep \"address\" | grep -oE '[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}')
     [ -z "$host_pac" ] && host_pac=$(ip a 2>&1 | grep -w 'inet' | grep 'global' | grep -E ' 1(92|0|72)\.' | sed 's/.*inet.//g' | sed 's/\/[0-9][0-9].*$//g' | head -n 1)
     cat >"$TMPDIR"/shellcrash_pac <<EOF
 function FindProxyForURL(url, host) {
@@ -69,13 +69,10 @@ EOF
     [ "$?" = 0 ] && rm -rf "$TMPDIR"/shellcrash_pac || mv -f "$TMPDIR"/shellcrash_pac "$BINDIR"/ui/pac
 }
 
-
 #检测网络连接
 [ "$network_check" != "OFF" ] && [ ! -f "$TMPDIR"/crash_start_time ] && ckcmd ping && . "$CRASHDIR"/starts/check_network.sh && check_network
 [ ! -d "$BINDIR"/ui ] && mkdir -p "$BINDIR"/ui
 [ -z "$crashcore" ] && crashcore=singbox
-#执行条件任务
-[ -s "$CRASHDIR"/task/bfstart ] && . "$CRASHDIR"/task/bfstart
 #检查内核配置文件
 if [ ! -f "$core_config" ]; then
 	if [ -n "$Url" -o -n "$Https" ]; then
@@ -107,19 +104,6 @@ fi
 		ck_cn_ipv4
 		[ "$ipv6_redir" = "ON" ] && ck_cn_ipv6
 	}
-}
-#添加shellcrash用户（systemd 服务以该用户运行）
-[ "$(cat /proc/1/comm)" = "systemd" ] &&
-	[ -z "$(id shellcrash 2>/dev/null | grep 'root')" ] && {
-	ckcmd userdel && userdel shellcrash 2>/dev/null
-	sed -i '/0:7890/d' /etc/passwd
-	sed -i '/x:7890/d' /etc/group
-	if ckcmd useradd; then
-		useradd shellcrash -u 7890
-		sed -Ei s/7890:7890/0:7890/g /etc/passwd
-	else
-		echo "shellcrash:x:0:7890:::" >>/etc/passwd
-	fi
 }
 #清理debug日志
 rm -rf /tmp/ShellCrash/debug.log

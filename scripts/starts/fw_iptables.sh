@@ -123,10 +123,6 @@ start_ipt_dns() { #iptables-dns通用工具
     "$1" $w -t nat -I "$2" -p udp --dport 53 -j "$3"
 }
 start_ipt_wan() { #iptables公网防火墙
-	ipt_wan_accept(){
-		$iptable -I INPUT -p "$1" -m multiport --dports "$accept_ports" -j ACCEPT
-		ckcmd ip6tables && $ip6table -I INPUT -p "$1" -m multiport --dports "$accept_ports" -j ACCEPT
-	}
 	ipt_wan_reject(){
 		$iptable -I INPUT -p "$1" -m multiport --dports "$reject_ports" -j REJECT
 		ckcmd ip6tables && $ip6table -I INPUT -p "$1" -m multiport --dports "$reject_ports" -j REJECT
@@ -135,13 +131,6 @@ start_ipt_wan() { #iptables公网防火墙
 	reject_ports="$mix_port,$db_port"
 	ipt_wan_reject tcp
 	ipt_wan_reject udp
-	#端口放行
-	[ -f "$CRASHDIR"/configs/gateway.cfg ] && . "$CRASHDIR"/configs/gateway.cfg
-	accept_ports=$(echo "$fw_wan_ports,$vms_port,$sss_port" | sed "s/,,/,/g ;s/^,// ;s/,$//")
-    [ -n "$accept_ports" ] && {
-		ipt_wan_accept tcp
-		ipt_wan_accept udp
-	}
 	#局域网请求放行
 	for ip in $host_ipv4; do
 		$iptable -I INPUT -s $ip -j ACCEPT

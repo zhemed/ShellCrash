@@ -48,25 +48,17 @@ ckstatus() { #脚本启动前检查
     [ -n "$versionsh" ] && versionsh_l=$versionsh
     [ -z "$redir_mod" ] && redir_mod=Tproxy模式
     #获取本机host地址
-    [ -z "$host" ] && host=$(ubus call network.interface.lan status 2>&1 | grep \"address\" | grep -oE '[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}')
     [ -z "$host" ] && host=$(ip a 2>&1 | grep -w 'inet' | grep 'global' | grep 'lan' | grep -E ' 1(92|0|72)\.' | sed 's/.*inet.//g' | sed 's/\/[0-9][0-9].*$//g' | head -n 1)
     [ -z "$host" ] && host=$(ip a 2>&1 | grep -w 'inet' | grep 'global' | grep -E ' 1(92|0|72)\.' | sed 's/.*inet.//g' | sed 's/\/[0-9][0-9].*$//g' | head -n 1)
     [ -z "$host" ] && host='设备IP地址'
     #dashboard目录位置
-    if [ -f /www/clash/index.html ]; then
-        dbdir=/www/clash
-        hostdir=/clash
-    else
-        dbdir="$CRASHDIR"/ui
-        hostdir=":$db_port/ui"
-    fi
+    dbdir="$CRASHDIR"/ui
+    hostdir=":$db_port/ui"
     #开机自启检测
     if check_autostart; then
         auto="\033[32m已设置开机启动！\033[0m"
-        auto1="\033[36m禁用\033[0mShellCrash开机启动"
     else
         auto="\033[31m未设置开机启动！\033[0m"
-        auto1="\033[36m允许\033[0mShellCrash开机启动"
     fi
     #获取运行状态
     PID=$(pidof CrashCore | awk '{print $NF}')
@@ -114,7 +106,7 @@ ckstatus() { #脚本启动前检查
             else
                 echo -e "\033[33m检测到不可用的内核文件！可能是文件受损或CPU架构不匹配！\033[0m"
                 rm -rf /tmp/"$file"
-                echo -e "\033[33m内核文件已移除，请认真检查后重新上传！\033[0m"       
+                echo -e "\033[33m内核文件已移除，请认真检查后重新上传！\033[0m"
             fi
 			sleep 1
         }
@@ -122,7 +114,6 @@ ckstatus() { #脚本启动前检查
     done
     #检查/tmp配置文件
     for file in $(ls /tmp | grep -v [/$] | grep -v ' ' | grep -iE 'config.json$'); do
-        tmp_file=/tmp/$file
         echo -e "发现内核配置文件： \033[36m/tmp/$file\033[0m "
         read -p "是否加载为$crashcore的配置文件？(1/0) > " res
         [ "$res" = 1 ] && {
@@ -149,11 +140,9 @@ main_menu() {
     echo -e " 2 \033[36m功能设置\033[0m"
     echo -e " 3 \033[31m停止服务\033[0m"
     echo -e " 4 \033[33m启动设置\033[0m"
-    echo -e " 5 设置\033[32m自动任务\033[0m"
-    echo -e " 6 管理\033[36m配置文件\033[0m"
-    echo -e " 7 \033[33m访问与控制\033[0m"
-    echo -e " 8 \033[0m工具与优化\033[0m"
-    echo -e " 9 \033[32m更新与支持\033[0m"
+    echo -e " 5 管理\033[36m配置文件\033[0m"
+    echo -e " 6 \033[0m工具与优化\033[0m"
+    echo -e " 7 \033[32m更新与支持\033[0m"
     echo "-----------------------------------------------"
     echo -e " 0 \033[0m退出脚本\033[0m"
     read -p "请输入对应数字 > " num
@@ -176,7 +165,6 @@ main_menu() {
         main_menu
 	;;
     3)
-        [ "$bot_tg_service" = ON ] && . "$CRASHDIR"/menus/bot_tg_service.sh && bot_tg_stop
 		"$CRASHDIR"/start.sh stop
         sleep 1
         echo "-----------------------------------------------"
@@ -188,29 +176,14 @@ main_menu() {
         main_menu
 	;;
     5)
-        . "$CRASHDIR"/menus/5_task.sh && task_menu
-        main_menu
-	;;
-    6)
         . "$CRASHDIR"/menus/6_core_config.sh && set_core_config
         main_menu
 	;;
-    7)
-		GT_CFG_PATH="$CRASHDIR"/configs/gateway.cfg
-		touch "$GT_CFG_PATH"
-        checkcfg=$(cat "$CFG_PATH" "$GT_CFG_PATH")
-        . "$CRASHDIR"/menus/7_gateway.sh && gateway
-        if [ -n "$PID" ]; then
-            checkcfg_new=$(cat "$CFG_PATH" "$GT_CFG_PATH")
-            [ "$checkcfg" != "$checkcfg_new" ] && checkrestart
-        fi
-        main_menu
-	;;
-    8)
+    6)
         . "$CRASHDIR"/menus/8_tools.sh && tools
         main_menu
 	;;
-    9)
+    7)
         checkcfg=$(cat "$CFG_PATH")
         . "$CRASHDIR"/menus/9_upgrade.sh && upgrade
         if [ -n "$PID" ]; then
@@ -286,11 +259,8 @@ case "$1" in
 		echo -----------------------------------------
 		echo " crash -s start	启动服务"
 		echo " crash -s stop	停止服务"
-		echo " $CRASHDIR/start.sh init	开机初始化"
 		echo -----------------------------------------
-		echo "在线求助：github.com/zhemed/ShellCrash"
-		echo "官方博客：github.com/zhemed/ShellCrash"
-		echo "发布页面：github.com/zhemed/ShellCrash"
+		echo "项目主页：github.com/zhemed/ShellCrash"
 		echo -----------------------------------------
     ;;
 esac

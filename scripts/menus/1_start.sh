@@ -19,8 +19,6 @@ start_core() {
         #设置循环检测以判定服务启动是否成功
 		. "$CRASHDIR"/libs/start_wait.sh
         [ -n "$test" -o -n "$(pidof CrashCore)" ] && {
-			#启动TG机器人
-			[ "$bot_tg_service" = ON ] && . "$CRASHDIR"/menus/bot_tg_service.sh && bot_tg_start
 			startover
 		}
     else

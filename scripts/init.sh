@@ -1,79 +1,32 @@
 #!/bin/sh
 # Copyright (C) zhemed
+# 安装初始化：仅适用于本机 iKuai（通用 init、iptables、Tproxy、仅劫持局域网）
 
-#特殊固件识别及标记
-[ -f "/etc/storage/started_script.sh" ] && { #老毛子固件
-    systype=Padavan
-    initdir='/etc/storage/started_script.sh'
-}
-[ -d "/jffs" ] && { #华硕固件
-    systype=asusrouter
-    [ -f "/jffs/.asusrouter" ] && initdir='/jffs/.asusrouter'
-    [ -d "/jffs/scripts" ] && initdir='/jffs/scripts/nat-start'
-    #华硕启用jffs
-    nvram set jffs2_scripts="1"
-    nvram commit
-}
-[ -f "/data/etc/crontabs/root" ] && systype=mi_snapshot #小米设备
-[ -w "/var/mnt/cfg/firewall" ] && systype=ng_snapshot   #NETGEAR设备
-#确认安装目录（正常由 install.sh 传入；直接执行时使用脚本所在目录）
+#确认安装目录（由 install.sh 传入；直接执行时使用脚本所在目录）
 [ -z "$CRASHDIR" ] && CRASHDIR=$(cd "$(dirname "$0")" && pwd)
 mkdir -p "$CRASHDIR"
-##############################
-#注意目录变更
+
 CFG_PATH="$CRASHDIR"/configs/ShellCrash.cfg
 . "$CRASHDIR"/libs/set_config.sh
 . "$CRASHDIR"/libs/set_profile.sh
-#初始化
+
+#配置文件
 mkdir -p "$CRASHDIR"/configs
 [ -f "$CFG_PATH" ] || echo '#ShellCrash配置文件，不明勿动！' >"$CFG_PATH"
-#判断系统类型写入不同的启动文件
-[ -w /usr/lib/systemd/system ] && sysdir=/usr/lib/systemd/system
-[ -w /etc/systemd/system ] && sysdir=/etc/systemd/system
-if [ -f /etc/rc.common -a "$(cat /proc/1/comm)" = "procd" ]; then
-    #设为init.d方式启动
-    cp -f "$CRASHDIR"/starts/shellcrash.procd /etc/init.d/shellcrash
-    chmod 755 /etc/init.d/shellcrash
-elif [ -n "$sysdir" -a "$(id -u)" = "0" -a "$(cat /proc/1/comm)" = "systemd" ]; then
-    #创建shellcrash用户
-    userdel shellcrash 2>/dev/null
-    sed -i '/0:7890/d' /etc/passwd
-    sed -i '/x:7890/d' /etc/group
-    if useradd -h >/dev/null 2>&1; then
-        useradd shellcrash -u 7890 2>/dev/null
-        sed -Ei s/7890:7890/0:7890/g /etc/passwd
-    else
-        echo "shellcrash:x:0:7890::/home/shellcrash:/bin/sh" >>/etc/passwd
-    fi
-    #配置systemd
-    mv -f "$CRASHDIR"/starts/shellcrash.service "$sysdir"/shellcrash.service 2>/dev/null
-    sed -i "s%/etc/ShellCrash%$CRASHDIR%g" "$sysdir"/shellcrash.service
-    systemctl daemon-reload
-	rm -rf "$CRASHDIR"/starts/shellcrash.procd
-elif rc-status -r >/dev/null 2>&1; then
-    #设为openrc方式启动
-    mv -f "$CRASHDIR"/starts/shellcrash.openrc /etc/init.d/shellcrash
-    chmod 755 /etc/init.d/shellcrash
-    rm -rf "$CRASHDIR"/starts/shellcrash.procd
-else
-    #设为保守模式启动（覆盖安装时保留已有设置，避免把用户已关闭的保守模式改回来）
-    grep -q '^start_old=' "$CFG_PATH" 2>/dev/null || setconfig start_old ON
-	rm -rf "$CRASHDIR"/starts/shellcrash.procd
-fi
-rm -rf "$CRASHDIR"/starts/shellcrash.service
-rm -rf "$CRASHDIR"/starts/shellcrash.openrc
 
-#修饰文件及版本号
+#脚本解释器与授权
 command -v bash >/dev/null 2>&1 && shtype=bash
 [ -x /bin/ash ] && shtype=ash
-#批量授权
-for file in start.sh starts/bfstart.sh starts/afstart.sh starts/fw_stop.sh menu.sh menus/task_cmd.sh menus/bot_tg.sh; do
+for file in start.sh menu.sh starts/bfstart.sh starts/afstart.sh starts/fw_stop.sh; do
     sed -i "s|/bin/sh|/bin/$shtype|" "$CRASHDIR/$file" 2>/dev/null
     chmod +x "$CRASHDIR/$file" 2>/dev/null
 done
+
+#版本号
 [ -f "$CRASHDIR"/version ] && version=$(cat "$CRASHDIR"/version)
-setconfig versionsh_l $version
-#生成用于执行启动服务的变量文件
+setconfig versionsh_l "$version"
+
+#运行目录与执行参数
 [ ! -f "$CRASHDIR"/configs/command.env ] && {
     TMPDIR='/tmp/ShellCrash'
     BINDIR="$CRASHDIR"
@@ -83,24 +36,21 @@ setconfig versionsh_l $version
 }
 COMMAND='"$TMPDIR/CrashCore run -D $BINDIR -C $TMPDIR/jsons"'
 setconfig COMMAND "$COMMAND" "$CRASHDIR"/configs/command.env
-#本项目固定：iptables 后端、Tproxy 模式、仅劫持局域网流量
+
+#本项目固定配置：iptables + Tproxy + 仅劫持局域网 + 官方 sing-box
 setconfig firewall_mod iptables
 setconfig redir_mod Tproxy模式
 setconfig firewall_area 1
-#本仓库仅支持官方 sing-box 内核（旧配置如 singboxr/clash 等统一归一化）
 setconfig crashcore singbox
-#设置更新地址
-[ -n "$url" ] && setconfig update_url $url
-#设置环境变量
-[ -w /opt/etc/profile ] && [ "$systype" = "Padavan" ] && profile=/opt/etc/profile
-[ -w /jffs/configs/profile.add ] && profile=/jffs/configs/profile.add
-[ -z "$profile" ] && profile=/etc/profile
+
+#更新源（安装来源）
+[ -n "$url" ] && setconfig update_url "$url"
+
+#环境变量与快捷命令
+profile=/etc/profile
 if [ -n "$profile" ]; then
     set_profile "$profile"
-    #适配zsh环境变量
-    zsh --version >/dev/null 2>&1 && [ -z "$(cat $HOME/.zshrc 2>/dev/null | grep CRASHDIR)" ] && set_profile "$HOME/.zshrc"
     setconfig my_alias "$my_alias"
-    # 创建可直接调用的命令,免重新登录即可使用
     if [ -n "$my_alias" ] && [ -d /usr/local/bin ]; then
         cat > "/usr/local/bin/$my_alias" <<EOF
 #!/bin/sh
@@ -112,60 +62,16 @@ else
     echo -e "\033[33m无法写入环境变量！请检查安装权限！\033[0m"
     exit 1
 fi
-#梅林/Padavan额外设置
-[ -n "$initdir" ] && {
-	touch "$initdir"
-    sed -i '/ShellCrash初始化/'d "$initdir"
-    echo "$CRASHDIR/starts/general_init.sh & #ShellCrash初始化脚本" >>"$initdir"
-	chmod 755 "$CRASHDIR"/starts/general_init.sh
-    chmod a+rx "$initdir" 2>/dev/null
-    setconfig initdir "$initdir"
-}
-#Padavan额外设置
-[ -f "/etc/storage/started_script.sh" ] && mount -t tmpfs -o remount,rw,size=45M tmpfs /tmp #增加/tmp空间以适配新的内核压缩方式
-#镜像化OpenWrt(snapshot)额外设置
-if [ "$systype" = "mi_snapshot" -o "$systype" = "ng_snapshot" ]; then
-    chmod 755 "$CRASHDIR"/starts/snapshot_init.sh
-	if [ "$systype" = "mi_snapshot" ];then
-		path="/data/shellcrash_init.sh"
-		sed -i "s#^CRASHDIR=.*#CRASHDIR=$CRASHDIR#" "$CRASHDIR"/starts/snapshot_init.sh
-		mv -f "$CRASHDIR"/starts/snapshot_init.sh "$path"
-		[ ! -f /data/auto_start.sh ] && echo '#用于自定义需要开机启动的功能或者命令，会在开机后自动运行' > /data/auto_start.sh
-	else
-		path="$CRASHDIR"/starts/snapshot_init.sh
-	fi
-    uci delete firewall.auto_ssh 2>/dev/null
-    uci delete firewall.ShellCrash 2>/dev/null
-    uci set firewall.ShellCrash=include
-    uci set firewall.ShellCrash.type='script'
-    uci set firewall.ShellCrash.path="$path"
-    uci set firewall.ShellCrash.enabled='1'
-    uci commit firewall
-else
-    rm -rf "$CRASHDIR"/starts/snapshot_init.sh
-fi
-#华硕USB启动额外设置
-[ "$usb_status" = "1" ] && {
-    echo "$CRASHDIR/start.sh init & #ShellCrash初始化脚本" >"$CRASHDIR"/asus_usb_mount.sh
-    nvram set script_usbmount="$CRASHDIR/asus_usb_mount.sh"
-    nvram commit
-}
-#华硕下载大师启动额外设置
-[ -f "$dir/asusware.arm/etc/init.d/S50downloadmaster" ] && [ -z "$(grep 'ShellCrash' $dir/asusware.arm/etc/init.d/S50downloadmaster)" ] &&
-    sed -i "/^PATH=/a\\$CRASHDIR/start.sh init & #ShellCrash初始化脚本" "$dir/asusware.arm/etc/init.d/S50downloadmaster"
-setconfig systype $systype
-#删除临时文件
-rm -rf /tmp/*rash*gz
+
 #准备运行目录
 mkdir -p "$CRASHDIR"/jsons
 mkdir -p "$CRASHDIR"/tools
-mkdir -p "$CRASHDIR"/task
 mkdir -p "$CRASHDIR"/ruleset
-#安装包根目录的公共列表与任务脚本归位
+#安装包根目录的公共列表归位
 for file in fake_ip_filter mac web_save servers.list fake_ip_filter.list fallback_filter.list; do
     mv -f "$CRASHDIR"/"$file" "$CRASHDIR"/configs/"$file" 2>/dev/null
 done
-mv -f "$CRASHDIR"/task.list "$CRASHDIR"/task/task.list 2>/dev/null
-mv -f "$CRASHDIR"/menus/task_cmd.sh "$CRASHDIR"/task/task.sh 2>/dev/null
+#清理安装包缓存
+rm -rf /tmp/*rash*gz
 
 echo -e "\033[32m脚本初始化完成,请输入\033[30;47m $my_alias \033[0;33m命令开始使用！\033[0m"

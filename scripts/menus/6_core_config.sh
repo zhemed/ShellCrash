@@ -132,11 +132,10 @@ set_core_config(){
 	echo "-----------------------------------------------"
 	echo -e " 1 在线\033[33m获取配置文件\033[0m(完整配置直链)"
 	echo -e " 2 本地\033[33m上传完整配置文件\033[0m"
-	echo -e " 3 设置\033[36m自动更新\033[0m"
-	echo -e " 4 \033[32m自定义\033[0m配置文件"
-	echo -e " 5 \033[33m更新\033[0m配置文件"
-	echo -e " 6 \033[36m还原\033[0m配置文件"
-	echo -e " 7 自定义浏览器UA  \033[32m$user_agent\033[0m"
+	echo -e " 3 \033[32m自定义\033[0m配置文件"
+	echo -e " 4 \033[33m更新\033[0m配置文件"
+	echo -e " 5 \033[36m还原\033[0m配置文件"
+	echo -e " 6 自定义浏览器UA  \033[32m$user_agent\033[0m"
 	echo "-----------------------------------------------"
 	[ "$inuserguide" = 1 ] || echo -e " 0 返回上级菜单"
 	read -p "请输入对应数字 > " num
@@ -154,10 +153,6 @@ set_core_config(){
 		exit
 	;;
 	3)
-		. "$CRASHDIR"/menus/5_task.sh && task_menu
-		set_core_config
-	;;
-	4)
 		checkcfg=$(cat $CFG_PATH)
 		override
 		if [ -n "$PID" ];then
@@ -166,7 +161,7 @@ set_core_config(){
 		fi
 		set_core_config
 	;;
-	5)
+	4)
 		if [ -z "$Url" -a -z "$Https" ];then
 			echo "-----------------------------------------------"
 			echo -e "\033[31m没有找到你的配置文件/订阅链接！请先输入链接！\033[0m"
@@ -185,7 +180,7 @@ set_core_config(){
 			fi
 		fi
 	;;
-	6)
+	5)
 		if [ ! -f ${config_path}.bak ];then
 			echo "-----------------------------------------------"
 			echo -e "\033[31m没有找到配置文件的备份！\033[0m"
@@ -206,7 +201,7 @@ set_core_config(){
 			fi
 		fi
 	;;
-	7)
+	6)
 		echo "-----------------------------------------------"
 		echo -e "\033[36m如果无法正确获取配置文件时可以尝试使用\033[0m"
 		echo -e " 1 使用自动UA"

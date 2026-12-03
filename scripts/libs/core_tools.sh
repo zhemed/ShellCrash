@@ -4,7 +4,6 @@
 
 core_unzip() { #$1:需要解压的文件 $2:目标文件名
 	if echo "$1" |grep -q 'tar.gz$' ;then
-		[ "$BINDIR" = "$TMPDIR" ] && rm -rf "$TMPDIR"/CrashCore #小闪存模式防止空间不足
 		[ -n "$(tar --help 2>&1 | grep -o 'no-same-owner')" ] && tar_para='--no-same-owner' #tar命令兼容
 		mkdir -p "$TMPDIR"/core_tmp
 		tar -zxf "$1" ${tar_para} -C "$TMPDIR"/core_tmp/

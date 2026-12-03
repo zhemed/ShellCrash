@@ -80,11 +80,6 @@ ssh_tools() {
 #工具与优化
 tools() {
 	while true; do
-	    #获取设置默认显示
-	    grep -qE "^\s*[^#].*otapredownload" /etc/crontabs/root >/dev/null 2>&1 && mi_update=禁用 || mi_update=启用
-	    [ "$mi_mi_autoSSH" = "已配置" ] && mi_mi_autoSSH_type=32m已配置 || mi_mi_autoSSH_type=31m未配置
-	    [ -f "$CRASHDIR"/tools/tun.ko ] && mi_tunfix=32mON || mi_tunfix=31mOFF
-	
 	    echo "-----------------------------------------------"
 	    echo -e "\033[30;47m欢迎使用其他工具菜单：\033[0m"
 	    echo -e "\033[33m本页工具可能无法兼容全部Linux设备，请酌情使用！\033[0m"
@@ -95,9 +90,6 @@ tools() {
 	    echo -e " 2 ShellCrash\033[32m新手引导\033[0m"
 	    echo -e " 3 \033[36m日志及推送工具\033[0m"
 	    [ -f /etc/firewall.user ] && echo -e " 4 \033[32m配置\033[0m外网访问SSH"
-	    [ -x /usr/sbin/otapredownload ] && echo -e " 5 \033[33m$mi_update\033[0m小米系统自动更新"
-	    [ "$systype" = "mi_snapshot" ] && echo -e " 6 小米设备软固化SSH ———— \033[$mi_mi_autoSSH_type \033[0m"
-	    [ "$systype" = "mi_snapshot" ] && echo -e " 8 小米设备Tun模块修复 ———— \033[$mi_tunfix \033[0m"
 	    echo "-----------------------------------------------"
 	    echo -e " 0 返回上级菜单"
 	    echo "-----------------------------------------------"
@@ -121,74 +113,6 @@ tools() {
 			ssh_tools
 			sleep 1
 	        ;;
-	    5)
-	        if [ -x /usr/sbin/otapredownload ]; then
-	            if [ "$mi_update" = "禁用" ]; then
-	                grep -q "otapredownload" /etc/crontabs/root &&
-	                    sed -i "/^[^\#]*otapredownload/ s/^/#/" /etc/crontabs/root ||
-	                    echo "#15 3,4,5 * * * /usr/sbin/otapredownload >/dev/null 2>&1" >>/etc/crontabs/root
-	            else
-	                grep -q "otapredownload" /etc/crontabs/root &&
-	                    sed -i "/^\s*#.*otapredownload/ s/^\s*#//" /etc/crontabs/root ||
-	                    echo "15 3,4,5 * * * /usr/sbin/otapredownload >/dev/null 2>&1" >>/etc/crontabs/root
-	            fi
-	            echo "-----------------------------------------------"
-	            echo -e "已\033[33m$mi_update\033[0m小米路由器的自动更新，如未生效，请在官方APP中同步设置！"
-	            sleep 1
-	        fi
-	        ;;
-	    6)
-	        if [ "$systype" = "mi_snapshot" ]; then
-	            mi_autoSSH
-	        else
-	            echo "不支持的设备！"
-	        fi
-	        ;;
-	    7)
-	        echo "-----------------------------------------------"
-	        if [ ! -f "$CRASHDIR"/tools/ShellDDNS.sh ]; then
-	            echo -e "正在获取在线脚本……"
-	            get_bin "$TMPDIR"/ShellDDNS.sh tools/ShellDDNS.sh
-	            if [ "$?" = "0" ]; then
-	                mv -f "$TMPDIR"/ShellDDNS.sh "$CRASHDIR"/tools/ShellDDNS.sh
-	                . "$CRASHDIR"/tools/ShellDDNS.sh
-	            else
-	                echo -e "\033[31m文件下载失败！\033[0m"
-	            fi
-	        else
-	            . "$CRASHDIR"/tools/ShellDDNS.sh
-	        fi
-	        sleep 1
-	        ;;
-	    8)
-	        if [ -f "$CRASHDIR"/tools/tun.ko ]; then
-	            read -p "是否禁用此功能并移除相关补丁？(1/0) > " res
-	            [ "$res" = 1 ] && {
-	                rm -rf "$CRASHDIR"/tools/tun.ko
-	                echo -e "\033[33m补丁文件已移除，请立即重启设备以防止出错！\033[0m"
-	            }
-	        elif ckcmd modinfo && [ -z "$(modinfo tun)" ]; then
-	            echo -e "\033[33m本功能需要修改系统文件，不保证没有任何风险！\033[0m"
-	            echo -e "\033[33m本功能采集的Tun模块并不一定适用于你的设备！\033[0m"
-	            sleep 1
-	            read -p "我已知晓，出现问题会自行承担！(1/0) > " res
-	            if [ "$res" = 1 ]; then
-	                echo "-----------------------------------------------"
-	                echo "正在连接服务器获取Tun模块补丁文件…………"
-	                get_bin "$TMPDIR"/tun.ko bin/fix/tun.ko
-	                if [ "$?" = "0" ]; then
-	                    mv -f "$TMPDIR"/tun.ko "$CRASHDIR"/tools/tun.ko &&
-	                        /data/shellcrash_init.sh tunfix &&
-	                        echo -e "\033[32m设置成功！请重启服务！\033[0m"
-	                else
-	                    echo -e "\033[31m文件下载失败，请重试！\033[0m"
-	                fi
-	            fi
-	        else
-	            echo -e "\033[31m当前设备无需设置，请勿尝试！\033[0m"
-	            sleep 1
-	        fi
-	        ;;
 	    *)
 	        errornum
 			sleep 1
@@ -198,50 +122,25 @@ tools() {
 	done
 }
 
-mi_autoSSH() {
-    echo "-----------------------------------------------"
-    echo -e "\033[33m本功能使用软件命令进行固化不保证100%成功！\033[0m"
-    echo -e "\033[33m如有问题请加群反馈：\033[36;4mhttps://github.com/zhemed/ShellCrash\033[0m"
-    read -p "请输入需要还原的SSH密码(不影响当前密码,回车可跳过) > " mi_mi_autoSSH_pwd
-    mi_mi_autoSSH=已配置
-    cp -f /etc/dropbear/dropbear_rsa_host_key "$CRASHDIR"/configs/dropbear_rsa_host_key 2>/dev/null
-    cp -f /etc/dropbear/authorized_keys "$CRASHDIR"/configs/authorized_keys 2>/dev/null
-    ckcmd nvram && {
-        nvram set ssh_en=1
-        nvram set telnet_en=1
-        nvram set uart_en=1
-        nvram set boot_wait=on
-        nvram commit
-    }
-    echo -e "\033[32m设置成功！\033[0m"
-    setconfig mi_mi_autoSSH $mi_mi_autoSSH
-    setconfig mi_mi_autoSSH_pwd $mi_mi_autoSSH_pwd
-    sleep 1
-}
-
 #日志菜单
 log_pusher() {
 	while true; do
-	    [ -n "$push_TG" ] && stat_TG=32mON || stat_TG=33mOFF
 	    [ -n "$push_Deer" ] && stat_Deer=32mON || stat_Deer=33mOFF
 	    [ -n "$push_bark" ] && stat_bark=32mON || stat_bark=33mOFF
 	    [ -n "$push_Po" ] && stat_Po=32mON || stat_Po=33mOFF
 	    [ -n "$push_PP" ] && stat_PP=32mON || stat_PP=33mOFF
 	    [ -n "$push_SynoChat" ] && stat_SynoChat=32mON || stat_SynoChat=33mOFF
 	    [ -n "$push_Gotify" ] && stat_Gotify=32mON || stat_Gotify=33mOFF
-	    [ "$task_push" = 1 ] && stat_task=32mON || stat_task=33mOFF
 	    [ -n "$device_name" ] && device_s=32m$device_name || device_s=33m未设置
 	    echo "-----------------------------------------------"
-	    echo -e " 1 Telegram推送	——\033[$stat_TG\033[0m"
-	    echo -e " 2 PushDeer推送	——\033[$stat_Deer\033[0m"
-	    echo -e " 3 Bark推送-IOS	——\033[$stat_bark\033[0m"
-	    echo -e " 4 Passover推送	——\033[$stat_Po\033[0m"
-	    echo -e " 5 PushPlus推送	——\033[$stat_PP\033[0m"
-	    echo -e " 6 SynoChat推送	——\033[$stat_SynoChat\033[0m"
-	    echo -e " 7 Gotify推送	——\033[$stat_Gotify\033[0m"
+	    echo -e " 1 PushDeer推送	——\033[$stat_Deer\033[0m"
+	    echo -e " 2 Bark推送-IOS	——\033[$stat_bark\033[0m"
+	    echo -e " 3 Passover推送	——\033[$stat_Po\033[0m"
+	    echo -e " 4 PushPlus推送	——\033[$stat_PP\033[0m"
+	    echo -e " 5 SynoChat推送	——\033[$stat_SynoChat\033[0m"
+	    echo -e " 6 Gotify推送	——\033[$stat_Gotify\033[0m"
 	    echo "-----------------------------------------------"
 	    echo -e " a 查看\033[36m运行日志\033[0m"
-	    echo -e " b 推送任务日志	——\033[$stat_task\033[0m"
 	    echo -e " c 设置设备名称	——\033[$device_s\033[0m"
 	    echo -e " d 清空日志文件"
 	    echo "-----------------------------------------------"
@@ -253,24 +152,6 @@ log_pusher() {
 			break
 			;;
 	    1)
-	        echo "-----------------------------------------------"
-	        if [ -n "$push_TG" ]; then
-	            read -p "确认关闭TG日志推送？(1/0) > " res
-	            [ "$res" = 1 ] && {
-	                push_TG=
-	                chat_ID=
-	                setconfig push_TG
-	                setconfig chat_ID
-	            }
-	        else
-	            #echo -e "\033[33m详细设置指南请参考 https://github.com/zhemed/ShellCrash/ \033[0m"
-	            . "$CRASHDIR"/menus/bot_tg_bind.sh
-	            private_bot
-	            set_bot && tg_push_token || errornum
-	        fi
-	        sleep 1
-			;;
-	    2)
 	        echo "-----------------------------------------------"
 	        if [ -n "$push_Deer" ]; then
 	            read -p "确认关闭PushDeer日志推送？(1/0) > " res
@@ -296,7 +177,7 @@ log_pusher() {
 	            sleep 1
 	        fi
 			;;
-	    3)
+	    2)
 	        echo "-----------------------------------------------"
 	        if [ -n "$push_bark" ]; then
 	            read -p "确认关闭Bark日志推送？(1/0) > " res
@@ -322,7 +203,7 @@ log_pusher() {
 	            sleep 1
 	        fi
 			;;
-	    4)
+	    3)
 	        echo "-----------------------------------------------"
 	        if [ -n "$push_Po" ]; then
 	            read -p "确认关闭Pushover日志推送？(1/0) > " res
@@ -360,7 +241,7 @@ log_pusher() {
 	        fi
 	        sleep 1
 			;;
-	    5)
+	    4)
 	        echo "-----------------------------------------------"
 	        if [ -n "$push_PP" ]; then
 	            read -p "确认关闭PushPlus日志推送？(1/0) > " res
@@ -383,7 +264,7 @@ log_pusher() {
 	        fi
 	        sleep 1
 			;;
-	    6)
+	    5)
 	        echo "-----------------------------------------------"
 	        if [ -n "$push_SynoChat" ]; then
 	            read -p "确认关闭SynoChat日志推送？(1/0) > " res
@@ -418,8 +299,7 @@ log_pusher() {
 	        fi
 	        sleep 1
 			;;
-	    # 在menu.sh的case $num in代码块中添加
-	    7)
+	    6)
 	        echo "-----------------------------------------------"
 	        if [ -n "$push_Gotify" ]; then
 	            read -p "确认关闭Gotify日志推送？(1/0) > " res
@@ -452,11 +332,6 @@ log_pusher() {
 			fi
 			sleep 1
 			break
-			;;
-	    b)
-	        [ "$task_push" = 1 ] && task_push='' || task_push=1
-	        setconfig task_push $task_push
-	        sleep 1
 			;;
 	    c)
 	        read -p "请输入本设备自定义推送名称 > " device_name
@@ -666,7 +541,7 @@ userguide(){
 				setconfig ipv6_dns ON
 				setconfig cn_ipv6_route ON
 			}
-			#设置开机启动（systemd/procd/openrc/平台启动钩子统一处理）
+			#设置开机启动（平台启动钩子）
 			. "$CRASHDIR"/menus/4_setboot.sh && allow_autostart && autostart=enable
 			rm -rf "$CRASHDIR"/.dis_startup
 			#检测IP转发
@@ -696,29 +571,6 @@ userguide(){
 		esac
 	}
 	forwhat
-	#检测小内存模式
-	dir_size=$(dir_avail "$CRASHDIR")
-	if [ "$dir_size" -lt 10240 ];then
-		echo "-----------------------------------------------"
-		echo -e "\033[33m检测到你的安装目录空间不足10M，是否开启小闪存模式？\033[0m"
-		echo -e "\033[0m开启后核心及数据库文件将被下载到内存中，这将占用一部分内存空间\033[0m"
-		echo -e "\033[0m每次开机后首次运行服务时都会自动的重新下载相关文件\033[0m"
-		echo "-----------------------------------------------"
-		read -p "是否开启？(1/0) > " res
-		[ "$res" = 1 ] && {
-			BINDIR=/tmp/ShellCrash
-			setconfig BINDIR /tmp/ShellCrash "$CRASHDIR"/configs/command.env
-		}
-	fi
-	#启用推荐的自动任务配置
-	. "$CRASHDIR"/menus/5_task.sh && task_recom
-	#小米设备软固化
-	if [ "$systype" = "mi_snapshot" ];then
-		echo "-----------------------------------------------"
-		echo -e "\033[33m检测到为小米路由设备，启用软固化可防止路由升级后丢失SSH\033[0m"
-		read -p "是否启用软固化功能？(1/0) > " res
-		[ "$res" = 1 ] && mi_autoSSH
-	fi
 	#提示导入订阅或者配置文件
 	[ ! -s "$CRASHDIR"/jsons/config.json ] && {
 		echo "-----------------------------------------------"
