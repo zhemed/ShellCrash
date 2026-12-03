@@ -25,19 +25,11 @@
 
 ## 安装
 
-### GitHub 直连（主源，推荐）
+### GitHub 直连
 
 ```sh
 export url='https://raw.githubusercontent.com/zhemed/ShellCrash/main' && bash -c "$(curl -kfsSl $url/install.sh)" && . /etc/profile &> /dev/null
 ```
-
-### jsDelivr CDN（备用源）
-
-```sh
-export url='https://fastly.jsdelivr.net/gh/zhemed/ShellCrash@main' && bash -c "$(curl -kfsSl $url/install.sh)" && . /etc/profile &> /dev/null
-```
-
-> jsDelivr 有 CDN 缓存，版本更新可能滞后；安装后 `update_url` 会指向本次使用的安装源。
 
 ### 无 curl 时（wget）
 
