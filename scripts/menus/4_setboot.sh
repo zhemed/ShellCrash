@@ -10,32 +10,42 @@ __IS_MODULE_4_SETBOOT_LOADED=1
 allow_autostart() {
     [ -z "$init_sys" ] && check_platform
     ok=1
-    case "$init_sys" in
-    procd)
-        [ -f /etc/rc.common ] && /etc/init.d/shellcrash enable && ok=0
-        ;;
-    systemd)
-        ckcmd systemctl && systemctl enable shellcrash.service >/dev/null 2>&1 && ok=0
-        ;;
-    openrc)
-        rc-status -r >/dev/null 2>&1 && rc-update add shellcrash default >/dev/null 2>&1 && ok=0
-        ;;
-    generic)
-        # 通用/自定义 init：平台自己已有调用时直接视为已设置；
-        # 否则只能向平台声明的 boot_hook 写入受管启动块（需平台 init 会执行该文件）
-        if boot_hook_detected; then
-            ok=0
-        elif [ -n "$boot_hook" ] && boot_hook_add; then
+    if [ "$start_old" = "ON" ]; then
+        # 保守模式：自启依赖 cron 守护行
+        if cron_available; then
+            cronset 'start_legacy_wd.sh shellcrash' "* * * * * /bin/sh $CRASHDIR/starts/start_legacy_wd.sh shellcrash #ShellCrash保守模式守护进程" >/dev/null 2>&1
             ok=0
         fi
-        ;;
-    esac
+    else
+        case "$init_sys" in
+        procd)
+            [ -f /etc/rc.common ] && /etc/init.d/shellcrash enable && ok=0
+            ;;
+        systemd)
+            ckcmd systemctl && systemctl enable shellcrash.service >/dev/null 2>&1 && ok=0
+            ;;
+        openrc)
+            rc-status -r >/dev/null 2>&1 && rc-update add shellcrash default >/dev/null 2>&1 && ok=0
+            ;;
+        generic)
+            # 通用/自定义 init：平台自己已有调用时直接视为已设置；
+            # 否则只能向平台声明的 boot_hook 写入受管启动块（需平台 init 会执行该文件）
+            if boot_hook_detected; then
+                ok=0
+            elif [ -n "$boot_hook" ] && boot_hook_add; then
+                ok=0
+            fi
+            ;;
+        esac
+    fi
     [ "$ok" = 0 ] && rm -rf "$CRASHDIR"/.dis_startup
     return $ok
 }
 
 disable_autostart() {
     [ -z "$init_sys" ] && check_platform
+    # 保守模式：移除 cron 守护行，避免“禁止自启”后仍被 cron 每分钟拉起
+    [ "$start_old" = "ON" ] && cronset 'start_legacy_wd.sh shellcrash' >/dev/null 2>&1
     [ -d /etc/rc.d ] && cd /etc/rc.d && rm -rf *shellcrash >/dev/null 2>&1 && cd - >/dev/null
     ckcmd systemctl && systemctl disable shellcrash.service >/dev/null 2>&1
     rc-status -r >/dev/null 2>&1 && rc-update del shellcrash default >/dev/null 2>&1
