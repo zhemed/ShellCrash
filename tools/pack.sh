@@ -14,7 +14,7 @@ OUT=${OUT:-ShellCrash.tar.gz}
 die() { echo "打包失败：$*" >&2; exit 1; }
 
 # 固定提交号必须指向包含当前资产的真实提交，因此资产目录不允许有未提交改动
-[ -z "$(git status --porcelain -- bin rules public version)" ] || die "bin/、rules/、public/、version 存在未提交改动，请先提交后再打包"
+[ -z "$(git status --porcelain -- bin public version)" ] || die "bin/、public/、version 存在未提交改动，请先提交后再打包"
 for cmd in git tar gzip; do
     command -v "$cmd" >/dev/null 2>&1 || die "缺少命令：$cmd"
 done
@@ -30,7 +30,6 @@ cp -f public/fake_ip_filter.list "$TMP"/fake_ip_filter.list
 cp -f public/fallback_filter.list "$TMP"/fallback_filter.list
 cp -f public/servers.list "$TMP"/servers.list
 cp -f public/task.list "$TMP"/task.list
-cp -f rules/singbox_providers/singbox_providers.list "$TMP"/singbox_providers.list
 cp -f bin/geodata/china_ip_list.txt "$TMP"/cn_ip.txt
 cp -f bin/geodata/china_ipv6_list.txt "$TMP"/cn_ipv6.txt
 cp -f version "$TMP"/version
