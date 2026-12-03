@@ -313,29 +313,6 @@ EOF
   }
 }
 EOF
-    #生成自定义规则文件
-    [ -n "$(grep -Ev ^# "$CRASHDIR"/yamls/rules.yaml 2>/dev/null)" ] && {
-        cat "$CRASHDIR"/yamls/rules.yaml |
-            sed '/#.*/d' |
-            sed 's/,no-resolve//g' |
-            grep -oE '\-.*,.*,.*' |
-            sed 's/- DOMAIN-SUFFIX,/{ "domain_suffix": [ "/g' |
-            sed 's/- DOMAIN-KEYWORD,/{ "domain_keyword": [ "/g' |
-            sed 's/- IP-CIDR,/{ "ip_cidr": [ "/g' |
-            sed 's/- SRC-IP-CIDR,/{ "._ip_cidr": [ "/g' |
-            sed 's/- DST-PORT,/{ "port": [ "/g' |
-            sed 's/- SRC-PORT,/{ "._port": [ "/g' |
-            sed 's/- GEOIP,/{ "geoip": [ "/g' |
-            sed 's/- GEOSITE,/{ "geosite": [ "/g' |
-            sed 's/- IP-CIDR6,/{ "ip_cidr": [ "/g' |
-            sed 's/- DOMAIN,/{ "domain": [ "/g' |
-            sed 's/- PROCESS-NAME,/{ "process_name": [ "/g' |
-            sed 's/,/" ], "outbound": "/g' |
-            sed 's/$/" },/g' |
-            sed '1i\{ "route": { "rules": [ ' |
-            sed '$s/,$/ ] } }/' >"$TMPDIR"/jsons/cust_add_rules.json
-        [ ! -s "$TMPDIR"/jsons/cust_add_rules.json ] && rm -rf "$TMPDIR"/jsons/cust_add_rules.json
-    }
     #清理route.json中的process_name规则以及"auto_detect_interface"
     sed -i '/"process_name": \[/,/],$/d' "$TMPDIR"/jsons/route.json
     sed -i '/"process_name": "[^"]*",/d' "$TMPDIR"/jsons/route.json
@@ -374,7 +351,7 @@ EOF
     if ! error=$("$TMPDIR"/CrashCore check -D "$BINDIR" -C "$TMPDIR"/jsons 2>&1); then
         echo $error
         error_file=$(echo $error | grep -Eo 'cust.*\.json' | sed 's/cust_//g')
-        [ "$error_file" = 'add_rules.json' ] && error_file="$CRASHDIR"/yamls/rules.yaml自定义规则 || error_file="$CRASHDIR"/jsons/$error_file
+        error_file="$CRASHDIR"/jsons/$error_file
         logger "自定义配置文件校验失败，请检查【${error_file}】文件！" 31
         logger "尝试使用基础配置文件启动~" 33
         #清理自定义配置文件并还原基础配置

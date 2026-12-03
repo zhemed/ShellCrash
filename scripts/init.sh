@@ -157,7 +157,6 @@ setconfig systype $systype
 #删除临时文件
 rm -rf /tmp/*rash*gz
 #准备运行目录
-mkdir -p "$CRASHDIR"/yamls
 mkdir -p "$CRASHDIR"/jsons
 mkdir -p "$CRASHDIR"/tools
 mkdir -p "$CRASHDIR"/task

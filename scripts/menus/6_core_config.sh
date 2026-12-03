@@ -106,7 +106,7 @@ set_core_config_link(){ #直接导入配置
 				Https="$link"
 				setconfig Https "'$Https'"
 				setconfig Url
-				#获取在线yaml文件
+				#获取在线配置文件
 				jump_core_config
 			else
 				set_core_config_link

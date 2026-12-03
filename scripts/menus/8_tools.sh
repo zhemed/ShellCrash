@@ -761,7 +761,7 @@ userguide(){
 		[ "$res" = 1 ] && mi_autoSSH
 	fi
 	#提示导入订阅或者配置文件
-	[ ! -s "$CRASHDIR"/yamls/config.yaml -a ! -s "$CRASHDIR"/jsons/config.json ] && {
+	[ ! -s "$CRASHDIR"/jsons/config.json ] && {
 		echo "-----------------------------------------------"
 		echo -e "\033[32m是否导入配置文件？\033[0m(这是运行前的最后一步)"
 		echo -e "\033[0m你必须拥有一份配置文件才能运行服务！\033[0m"

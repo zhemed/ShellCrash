@@ -77,11 +77,7 @@ web_json_post "$API/sendMessage" "{\"chat_id\":\"$TG_CHATID\",\"text\":\"$TEXT\"
 ### --- 文件传输 --- ###
 send_transport_menu(){ 
     TEXT='请选择需要上传或下载的具体文件：'
-	if echo "$crashcore" | grep -q 'singbox';then
-		config_type=json
-	else
-		config_type=yaml
-	fi
+	config_type=json
 
 	if curl -h >/dev/null 2>&1;then
 		CURL_KB=$(cat <<EOF
@@ -134,7 +130,7 @@ process_file(){
 	send_menu
 }
 download_file(){
-	FILE_NAME=$(echo "$UPDATES" | sed 's/"callback_query".*//g' | grep -o '"file_name":"[^"]*"' | head -n1 | sed 's/.*:"//;s/"$//' | grep -E '\.(gz|upx|json|yaml)$')
+		FILE_NAME=$(echo "$UPDATES" | sed 's/"callback_query".*//g' | grep -o '"file_name":"[^"]*"' | head -n1 | sed 's/.*:"//;s/"$//' | grep -E '\.(gz|upx|json)$')
 	if [ -n "$FILE_NAME" ];then
 		FILE_PATH=$(web_get_lite "$API/getFile?file_id=$FILE_ID" | grep -o '"file_path":"[^"]*"' | sed 's/.*:"//;s/"$//')
 		API_FILE="https://api.telegram.org/file/bot$TG_TOKEN"
@@ -314,4 +310,3 @@ polling(){
 [ "$TG_menupush" = ON ] && send_menu
 
 polling
-

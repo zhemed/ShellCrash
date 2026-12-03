@@ -16,11 +16,9 @@ uninstall() {
             read -p "是否保留脚本配置及订阅文件？[1/0] > " res
             if [ "$res" = '1' ]; then
                 mv -f "$CRASHDIR"/configs /tmp/ShellCrash/configs_bak
-                mv -f "$CRASHDIR"/yamls /tmp/ShellCrash/yamls_bak
                 mv -f "$CRASHDIR"/jsons /tmp/ShellCrash/jsons_bak
                 rm -rf "$CRASHDIR"/*
                 mv -f /tmp/ShellCrash/configs_bak "$CRASHDIR"/configs
-                mv -f /tmp/ShellCrash/yamls_bak "$CRASHDIR"/yamls
                 mv -f /tmp/ShellCrash/jsons_bak "$CRASHDIR"/jsons
             else
                 rm -rf "$CRASHDIR"
