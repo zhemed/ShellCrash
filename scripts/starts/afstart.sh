@@ -13,16 +13,16 @@
 	logger "ShellCrash将延迟$start_delay秒启动" 31
 	sleep "$start_delay"
 }
-#设置循环检测面板端口以判定服务启动是否成功
-. "$CRASHDIR"/libs/start_wait.sh
-if [ -n "$test" -o -n "$(pidof CrashCore)" ]; then
+#等待内核启动（最多15秒）
+i=1
+while [ -z "$(pidof CrashCore)" -a "$i" -lt 15 ]; do
+	sleep 1
+	i=$((i + 1))
+done
+if [ -n "$(pidof CrashCore)" ]; then
+	sleep 1                                     #等待内核完成端口绑定
 	. "$CRASHDIR"/starts/fw_start.sh            #配置防火墙流量劫持
 	date +%s >"$TMPDIR"/crash_start_time       #标记启动时间
-	#后台还原面板配置
-	[ -s "$CRASHDIR"/configs/web_save ] && {
-		. "$CRASHDIR"/libs/web_restore.sh
-		web_restore >/dev/null 2>&1 &
-	}
 	#推送日志
 	{
 		sleep 5

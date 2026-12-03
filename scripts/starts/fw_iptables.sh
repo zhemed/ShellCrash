@@ -128,7 +128,7 @@ start_ipt_wan() { #iptables公网防火墙
 		ckcmd ip6tables && $ip6table -I INPUT -p "$1" -m multiport --dports "$reject_ports" -j REJECT
 	}
 	#端口拦截
-	reject_ports="$mix_port,$db_port"
+	reject_ports="$mix_port"
 	ipt_wan_reject tcp
 	ipt_wan_reject udp
 	#局域网请求放行

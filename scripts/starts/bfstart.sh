@@ -23,30 +23,8 @@
 [ -z "$dns_mod" ] && dns_mod='mix'
 routing_mark=$((fwmark + 2))
 
-makehtml() { #生成面板跳转文件
-    cat >"$BINDIR"/ui/index.html <<EOF
-<!DOCTYPE html>
-<html lang="en">
-<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<meta http-equiv="Pragma" content="no-cache">
-<meta http-equiv="Expires" content="0">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ShellCrash面板提示</title>
-</head>
-<body>
-    <div style="text-align: center; margin-top: 50px;">
-        <h1>ShellCrash 服务运行中</h1>
-        <h3>本机未安装管理面板，可通过 Clash API 访问，或自行配置在线面板</h3>
-    </div>
-</body>
-</html>
-EOF
-}
 #检测网络连接
 [ "$network_check" != "OFF" ] && [ ! -f "$TMPDIR"/crash_start_time ] && ckcmd ping && . "$CRASHDIR"/starts/check_network.sh && check_network
-[ ! -d "$BINDIR"/ui ] && mkdir -p "$BINDIR"/ui
 [ -z "$crashcore" ] && crashcore=singbox
 #检查内核配置文件
 if [ ! -f "$core_config" ]; then
@@ -58,11 +36,6 @@ if [ ! -f "$core_config" ]; then
 		exit 1
 	fi
 fi
-#检查dashboard文件
-if [ -f "$CRASHDIR"/ui/CNAME -a ! -f "$BINDIR"/ui/CNAME ]; then
-	cp -rf "$CRASHDIR"/ui "$BINDIR"
-fi
-[ ! -s "$BINDIR"/ui/index.html ] && makehtml #如没有面板则创建跳转界面
 #内核及内核配置文件检查
 . "$CRASHDIR"/starts/singbox_check.sh && singbox_check
 [ -d "$TMPDIR"/jsons ] && rm -rf "$TMPDIR"/jsons/* || mkdir -p "$TMPDIR"/jsons #准备目录

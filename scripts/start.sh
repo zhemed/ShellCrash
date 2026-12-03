@@ -12,7 +12,6 @@
 . "$CRASHDIR"/libs/check_cmd.sh
 . "$CRASHDIR"/libs/compare.sh
 . "$CRASHDIR"/libs/logger.sh
-. "$CRASHDIR"/libs/web_save.sh
 . "$CRASHDIR"/libs/check_platform.sh
 
 bfstart(){
@@ -42,7 +41,6 @@ start)
     ;;
 stop)
     logger ShellCrash服务即将关闭……
-    [ -n "$(pidof CrashCore)" ] && web_save #保存面板配置
     #多种方式结束进程
     if [ -f "$TMPDIR/shellcrash.pid" ];then
         kill -TERM "$(cat "$TMPDIR/shellcrash.pid")" 2>/dev/null

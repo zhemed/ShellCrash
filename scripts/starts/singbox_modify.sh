@@ -159,12 +159,10 @@ EOF
       }
     ],
     "rules": [
-      { "clash_mode": "Direct", "server": "dns_direct", "strategy": "$strategy" },
       { "domain_suffix": ["services.googleapis.cn"], "server": "dns_fakeip", "strategy": "$strategy", "rewrite_ttl": 1 },
       $fake_ip_filter_domain
       $fake_ip_filter_suffix
       $fake_ip_filter_regex
-	  { "clash_mode": "Global", "query_type": ["A", "AAAA"], "server": "$global_dns", "strategy": "$strategy", "rewrite_ttl": 1 },
       $direct_dns
 	  $proxy_dns
     ],
@@ -178,17 +176,15 @@ EOF
 EOF
     #生成add_route.json
     #域名嗅探配置
-    [ "$sniffer" != OFF ] && sniffer_set='{ "action": "sniff", "timeout": "500ms" },'
+    [ "$sniffer" != OFF ] && sniffer_set=', { "action": "sniff", "timeout": "500ms" }'
     cat >"$TMPDIR"/jsons/add_route.json <<EOF
 {
   "route": {
 	"default_domain_resolver": "dns_resolver",
     "default_mark": $routing_mark,
 	"rules": [
-	  { "inbound": [ "dns-in" ], "action": "hijack-dns" },
+	  { "inbound": [ "dns-in" ], "action": "hijack-dns" }
 	  $sniffer_set
-      { "clash_mode": "Direct" , "outbound": "DIRECT" },
-      { "clash_mode": "Global" , "outbound": "GLOBAL" }
 	]
   }
 }
@@ -235,33 +231,13 @@ EOF
     #生成add_outbounds.json
     grep -qE '"tag": "DIRECT"' "$TMPDIR"/jsons/outbounds.json || add_direct='{ "tag": "DIRECT", "type": "direct" }'
     grep -qE '"tag": "REJECT"' "$TMPDIR"/jsons/outbounds.json || add_reject='{ "tag": "REJECT", "type": "block" }'
-    grep -qE '"tag": "GLOBAL"' "$TMPDIR"/jsons/outbounds.json || {
-        auto_proxies=$(grep -E '"type": "(selector|urltest)"' -A 1 "$TMPDIR"/jsons/outbounds.json | grep '"tag":' | sed 's/^[[:space:]]*"tag": //;$ s/,$//')
-        [ -n "$auto_proxies" ] && add_global='{ "tag": "GLOBAL", "type": "selector", "outbounds": ['"$auto_proxies"', "DIRECT"]}'
-    }
     [ -n "$add_direct" -a -n "$add_reject" ] && add_direct="${add_direct},"
-    [ -n "$add_reject" -a -n "$add_global" ] && add_reject="${add_reject},"
-    [ -n "$add_direct$add_reject$add_global" ] && cat >"$TMPDIR"/jsons/add_outbounds.json <<EOF
+    [ -n "$add_direct$add_reject" ] && cat >"$TMPDIR"/jsons/add_outbounds.json <<EOF
 {
   "outbounds": [
 	$add_direct
 	$add_reject
-	$add_global
   ]
-}
-EOF
-    #生成experimental.json
-    cat >"$TMPDIR"/jsons/experimental.json <<EOF
-{
-  "experimental": {
-    "clash_api": {
-      "external_controller": "0.0.0.0:$db_port",
-      "external_ui": "ui",
-	  "external_ui_download_url": "$external_ui_url",
-      "secret": "$secret",
-      "default_mode": "Rule"
-    }
-  }
 }
 EOF
     #清理route.json中的process_name规则以及"auto_detect_interface"

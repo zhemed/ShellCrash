@@ -30,7 +30,7 @@ checkrestart() {
 }
 
 checkport() { #检查端口冲突
-    for portx in $dns_port $mix_port $redir_port $((redir_port + 1)) $db_port; do
+    for portx in $dns_port $mix_port $redir_port $((redir_port + 1)); do
         if [ -n "$(netstat -ntul 2>&1 | grep ':$portx ')" ]; then
             echo "-----------------------------------------------"
             echo -e "检测到端口【$portx】被以下进程占用！内核可能无法正常启动！\033[33m"
@@ -51,9 +51,6 @@ ckstatus() { #脚本启动前检查
     [ -z "$host" ] && host=$(ip a 2>&1 | grep -w 'inet' | grep 'global' | grep 'lan' | grep -E ' 1(92|0|72)\.' | sed 's/.*inet.//g' | sed 's/\/[0-9][0-9].*$//g' | head -n 1)
     [ -z "$host" ] && host=$(ip a 2>&1 | grep -w 'inet' | grep 'global' | grep -E ' 1(92|0|72)\.' | sed 's/.*inet.//g' | sed 's/\/[0-9][0-9].*$//g' | head -n 1)
     [ -z "$host" ] && host='设备IP地址'
-    #dashboard目录位置
-    dbdir="$CRASHDIR"/ui
-    hostdir=":$db_port/ui"
     #开机自启检测
     if check_autostart; then
         auto="\033[32m已设置开机启动！\033[0m"

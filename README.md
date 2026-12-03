@@ -11,7 +11,6 @@
 - 仅劫持局域网流量（不改本机流量、无旁路由转发）
 - 支持 IPv6、CN-IP 绕过、QUIC 过滤、容器/虚拟机网段劫持
 - 与 iKuai 平台集成：`/init` 启动钩子，按平台约定开机自启
-- 支持 Clash API，可自行接入在线面板
 - 开机自启：平台 init 调用 `start.sh start`（iKuai 的 `/init`），尊重 `.dis_startup`
 - 内核、CN-IP、规则集等资源均由本仓库托管，更新源固定为本仓库
 
@@ -87,7 +86,7 @@ crash -h     # 查看帮助
 | 内核 | 仅官方 sing-box | Clash / Meta / SingBoxR / sing-box |
 | 代理模式 | 仅 Tproxy（iptables） | Redir / 混合 / Tproxy / Tun / 旁路转发 |
 | 劫持范围 | 仅局域网 | 本机 / 局域网+本机 / 纯净模式 / 主-旁转发 |
-| 内置面板 | 无（可用 Clash API 接入在线面板） | 部分版本带面板 |
+| 内置面板 | 无（无内置面板与 Clash API） | 部分版本带面板 |
 | 架构 | 仅 arm64 | 多架构 |
 | 附加功能 | 无 TG Bot / DDNS / 网关分享 / 定时任务 | 视版本而定 |
 | 资源托管 | 全部自托管于本仓库 | 依赖上游/第三方源 |

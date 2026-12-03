@@ -556,7 +556,6 @@ fw_filter_lan() { #局域网设备过滤
 }
 set_adv_config() { #端口设置
     . "$CFG_PATH" >/dev/null
-    [ -z "$secret" ] && secret=未设置
     [ -z "$table" ] && table=100
     [ -z "$authentication" ] && auth=未设置 || auth=******
     inputport() {
@@ -575,10 +574,8 @@ set_adv_config() { #端口设置
     echo -e " 2 设置Http/Sock5密码：	\033[36m$auth\033[0m"
     echo -e " 3 修改Redir/Tproxy端口：\033[36m$redir_port,$((redir_port + 1))\033[0m"
     echo -e " 4 修改DNS监听端口：	\033[36m$dns_port\033[0m"
-    echo -e " 5 修改面板访问端口：	\033[36m$db_port\033[0m"
-    echo -e " 6 设置面板访问密码：	\033[36m$secret\033[0m"
-    echo -e " 8 自定义本机host地址：	\033[36m$host\033[0m"
-    echo -e " 9 自定义路由表：	\033[36m$table,$((table + 1))\033[0m"
+    echo -e " 5 自定义本机host地址：	\033[36m$host\033[0m"
+    echo -e " 6 自定义路由表：	\033[36m$table,$((table + 1))\033[0m"
     echo -e " 0 返回上级菜单"
     read -p "请输入对应数字 > " num
     case "$num" in
@@ -618,19 +615,6 @@ set_adv_config() { #端口设置
         inputport
 	;;
     5)
-        xport=db_port
-        inputport
-	;;
-    6)
-        read -p "请输入面板访问密码(输入0删除密码) > " secret
-        if [ -n "$secret" ]; then
-            [ "$secret" = "0" ] && secret=""
-            setconfig secret $secret
-            echo -e "\033[32m设置成功！！！\033[0m"
-        fi
-        set_adv_config
-	;;
-    8)
         echo "-----------------------------------------------"
         echo -e "\033[33m如果你的局域网网段不是192.168.x或172.16.x或10.x开头，请务必修改！\033[0m"
         echo -e "\033[31m设置后如本机host地址有变动，请务必重新修改！\033[0m"
@@ -651,7 +635,7 @@ set_adv_config() { #端口设置
         sleep 1
         set_adv_config
 	;;
-    9)
+    6)
         echo "-----------------------------------------------"
         echo -e "\033[33m仅限 Tproxy 模式路由表出现冲突时才需要设置！\033[0m"
         read -p "请输入路由表地址(不明勿动！建议102-125之间) > " table

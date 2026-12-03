@@ -39,8 +39,8 @@ ckcmd iptables && {
 	for ip in $host_ipv4; do
 		$iptable -D INPUT -s $ip -j ACCEPT 2>/dev/null
 	done
-	$iptable -D INPUT -p tcp -m multiport --dports "$mix_port,$db_port" -j REJECT 2>/dev/null
-	$iptable -D INPUT -p udp -m multiport --dports "$mix_port,$db_port" -j REJECT 2>/dev/null
+	$iptable -D INPUT -p tcp -m multiport --dports "$mix_port" -j REJECT 2>/dev/null
+	$iptable -D INPUT -p udp -m multiport --dports "$mix_port" -j REJECT 2>/dev/null
 	#清理shellcrash自建表
 	for text in shellcrash_dns shellcrash_vm_dns; do
 		$iptable -t nat -F "$text" 2>/dev/null
@@ -74,8 +74,8 @@ ckcmd ip6tables && {
 	for ip in $host_ipv6; do
 		$ip6table -D INPUT -s $ip -j ACCEPT 2>/dev/null
 	done
-	$ip6table -D INPUT -p tcp -m multiport --dports "$mix_port,$db_port" -j REJECT 2>/dev/null
-	$ip6table -D INPUT -p udp -m multiport --dports "$mix_port,$db_port" -j REJECT 2>/dev/null
+	$ip6table -D INPUT -p tcp -m multiport --dports "$mix_port" -j REJECT 2>/dev/null
+	$ip6table -D INPUT -p udp -m multiport --dports "$mix_port" -j REJECT 2>/dev/null
 	#清理shellcrash自建表
 	for text in shellcrashv6_dns; do
 		$ip6table -t nat -F "$text" 2>/dev/null
