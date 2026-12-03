@@ -1,6 +1,6 @@
 #!/bin/sh
 # Copyright (C) zhemed
-# 启动后处理：配置 Tproxy 防火墙、记录启动时间、还原面板配置
+# 启动后处理：配置 Tproxy 防火墙、记录启动时间、校验内核存活
 
 #初始化目录
 [ -z "$CRASHDIR" ] && CRASHDIR=$( cd $(dirname $0);cd ..;pwd)
@@ -23,6 +23,12 @@ if [ -n "$(pidof CrashCore)" ]; then
 	sleep 1                                     #等待内核完成端口绑定
 	. "$CRASHDIR"/starts/fw_start.sh            #配置防火墙流量劫持
 	date +%s >"$TMPDIR"/crash_start_time       #标记启动时间
+	#校验内核在配置防火墙后仍然存活
+	[ -z "$(pidof CrashCore)" ] && {
+		logger "内核启动后异常退出，服务启动失败！错误详情见 /tmp/ShellCrash/core_test.log" 31
+		. "$CRASHDIR"/starts/start_error.sh
+		exit 1
+	}
 	#推送日志
 	{
 		sleep 5

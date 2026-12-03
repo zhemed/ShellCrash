@@ -44,6 +44,10 @@ parse_singbox_dns() { #dns转换
 modify_json() {
     #提取配置文件以获得outbounds.json及route.json
     "$TMPDIR"/CrashCore format -c $core_config >"$TMPDIR"/format.json
+    [ -s "$TMPDIR"/format.json ] || {
+        logger "配置文件无法被当前内核解析（可能为旧版格式），请重新导入 sing-box 1.13 配置文件！" 31
+        exit 1
+    }
     echo '{' >"$TMPDIR"/jsons/outbounds.json
     echo '{' >"$TMPDIR"/jsons/route.json
     cat "$TMPDIR"/format.json | sed -n '/"outbounds":/,/^  "[a-z]/p' | sed '$d' >>"$TMPDIR"/jsons/outbounds.json
@@ -94,6 +98,8 @@ EOF
     [ -z "$auto_detour" ] && auto_detour=$(grep -E '"type": "urltest"' -A 1 "$TMPDIR"/jsons/outbounds.json | grep '"tag":' | head -n 1 | sed 's/^[[:space:]]*"tag": //;s/,$//')
     [ -z "$auto_detour" ] && auto_detour=$(grep -E '"type": "selector"' -A 1 "$TMPDIR"/jsons/outbounds.json | grep '"tag":' | head -n 1 | sed 's/^[[:space:]]*"tag": //;s/,$//')
     [ -z "$auto_detour" ] && auto_detour='"DIRECT"'
+    #sing-box 不允许 DNS 的 detour 指向空 direct 出口，没有可用代理组时不写 detour
+    [ "$auto_detour" != '"DIRECT"' ] && auto_detour_line='"detour": '"$auto_detour"','
 	#ecs优化
 	[ "$ecs_subnet" = ON ] && {
 		. "$CRASHDIR"/libs/get_ecsip.sh
@@ -137,7 +143,7 @@ EOF
         "tag": "dns_proxy",
         $(parse_singbox_dns "$dns_fallback")
 		"routing_mark": $routing_mark,
-		"detour": $auto_detour,
+		$auto_detour_line
         "domain_resolver": "dns_resolver"
       },
       {
