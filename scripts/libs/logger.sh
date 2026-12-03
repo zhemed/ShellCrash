@@ -11,12 +11,6 @@ logger() {
 	#推送远程日志
     [ "$3" != off ] && {
         [ -n "$device_name" ] && log_text="$log_text($device_name)"
-        [ -n "$push_TG" ] && {
-            url="https://api.telegram.org/bot${push_TG}/sendMessage"
-            [ "$push_TG" = 'publictoken' ] && url='' # TG推送服务需自建,原服务已移除
-            content="{\"chat_id\":\"${chat_ID}\",\"text\":\"$log_text\"}"
-            web_json_post "$url" "$content" &
-        }
         [ -n "$push_bark" ] && {
             url="${push_bark}"
             content="{\"body\":\"${log_text}\",\"title\":\"ShellCrash_log\",\"level\":\"passive\",\"badge\":\"1\"}"

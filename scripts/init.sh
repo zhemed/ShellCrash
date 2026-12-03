@@ -49,6 +49,7 @@ setconfig crashcore singbox
 #环境变量与快捷命令
 profile=/etc/profile
 if [ -n "$profile" ]; then
+    touch "$profile" 2>/dev/null
     set_profile "$profile"
     setconfig my_alias "$my_alias"
     if [ -n "$my_alias" ] && [ -d /usr/local/bin ]; then
