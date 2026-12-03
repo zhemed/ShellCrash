@@ -10,7 +10,7 @@
 - Tproxy 透明代理（TCP + UDP），iptables 后端
 - 仅劫持局域网流量（不改本机流量、无旁路由转发）
 - 支持 IPv6、CN-IP 绕过、QUIC 过滤、容器/虚拟机网段劫持
-- 与 iKuai 平台集成：`/init` 启动钩子、读写 `/etc/crontabs`（仅系统任务，不含 ShellCrash 定时任务）
+- 与 iKuai 平台集成：`/init` 启动钩子，按平台约定开机自启
 - 支持 Clash API，可自行接入在线面板
 - 开机自启：平台 init 调用 `start.sh start`（iKuai 的 `/init`），尊重 `.dis_startup`
 - 内核、CN-IP、规则集等资源均由本仓库托管，更新源固定为本仓库
@@ -18,7 +18,7 @@
 ## 环境要求
 
 - **root 权限（uid = 0）**
-- 依赖：`curl` 或 `wget`、`tar`、`gzip`；`iptables`（需 TPROXY 模块）、`ipset`；可选 `cron`、`netstat`
+- 依赖：`curl` 或 `wget`、`tar`、`gzip`；`iptables`（需 TPROXY 模块）、`ipset`；可选 `netstat`
 - shell：`bash` 或 `ash`
 
 > **关于 root**：本机（iKuai KVM）SSH 登录用户是 `sshd`，但 uid 为 0，**没有 sudo、也没有 root 账号**。直接在当前登录会话里粘贴执行即可，**不需要** `sudo -i`、`su` 或切换用户。
