@@ -31,6 +31,14 @@
 export url='https://raw.githubusercontent.com/zhemed/ShellCrash/main' && bash -c "$(curl -kfsSl $url/install.sh)" && . /etc/profile &> /dev/null
 ```
 
+### 备用镜像（无法直连 GitHub 时）
+
+```sh
+export url='https://zrco.cc/gh/zhemed/ShellCrash/main' && bash -c "$(curl -kfsSl $url/install.sh)" && . /etc/profile &> /dev/null
+```
+
+> 该镜像由本项目自建，仅反代本仓库的 GitHub raw 内容；安装后 `update_url` 会指向镜像，更新与内核/数据库下载同样走镜像。
+
 ### 无 curl 时（wget）
 
 ```sh
