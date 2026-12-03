@@ -67,12 +67,16 @@ set_alias() {
     0) echo "安装已取消"; exit 1 ;;
     *) my_alias=$res ;;
     esac
-    cmd=$(ckcmd "$my_alias" | grep 'menu.sh')
-    ckcmd "$my_alias" && [ -z "$cmd" ] && {
-        $echo "\033[33m此别名和当前系统内置命令/别名冲突，请换一个！\033[0m"
-        sleep 1
-        set_alias
-    }
+    if ckcmd "$my_alias"; then
+        alias_path=$(command -v "$my_alias" 2>/dev/null)
+        if [ -n "$alias_path" ] && [ -f "$alias_path" ] && grep -qE 'ShellCrash|menu\.sh' "$alias_path" 2>/dev/null; then
+            : #已是 ShellCrash 的入口，直接复用
+        else
+            $echo "\033[33m此别名和当前系统内置命令/别名冲突：${alias_path:-内置命令} \033[0m"
+            read -p "仍要使用该别名？(1/0) > " res
+            [ "$res" = "1" ] || set_alias
+        fi
+    fi
 }
 
 gettar() {
@@ -280,8 +284,8 @@ setversion() {
 [ -w "/var/mnt/cfg/firewall" ] && systype=ng_snapshot   #NETGEAR设备
 
 #检查root权限
-if [ "$USER" != "root" -a -z "$systype" ]; then
-    echo 当前用户:$USER
+if [ "$(id -u)" != "0" -a -z "$systype" ]; then
+    echo 当前用户:$(id -un)
     $echo "\033[31m请尽量使用root用户（不要直接使用sudo命令！）执行安装!\033[0m"
     echo "-----------------------------------------------"
     read -p "仍要安装？可能会产生未知错误！(1/0) > " res

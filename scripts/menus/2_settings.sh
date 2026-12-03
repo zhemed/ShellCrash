@@ -34,7 +34,7 @@ settings() { #功能设置
     0)
 	;;
     1)
-        if [ "$USER" != "root" -a "$USER" != "admin" ]; then
+        if [ "$(id -u)" != "0" -a "$USER" != "admin" ]; then
             echo "-----------------------------------------------"
             read -p "非root用户可能无法正确配置其他模式！依然尝试吗？(1/0) > " res
             [ "$res" = 1 ] && set_redir_mod
@@ -141,7 +141,7 @@ set_redir_mod() { #路由模式设置
     }
     [ -n "$(ls /dev/net/tun 2>/dev/null)" ] || ip tuntap >/dev/null 2>&1 || modprobe tun 2>/dev/null && sup_tun=1
     [ -z "$firewall_area" ] && firewall_area=1
-    [ -z "$redir_mod" ] && [ "$USER" = "root" -o "$USER" = "admin" ] && redir_mod='Redir模式'
+    [ -z "$redir_mod" ] && [ "$(id -u)" = "0" -o "$USER" = "admin" ] && redir_mod='Redir模式'
     [ -z "$redir_mod" ] && redir_mod='纯净模式'
     firewall_area_dsc=$(echo "仅局域网 仅本机 局域网+本机 纯净模式 主-旁转发($bypass_host)" | cut -d' ' -f$firewall_area)
     echo "-----------------------------------------------"

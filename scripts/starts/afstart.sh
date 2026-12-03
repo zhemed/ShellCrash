@@ -39,7 +39,9 @@ if [ -n "$test" -o -n "$(pidof CrashCore)" ]; then
 	[ "$bot_tg_service" = ON ] && echo "* * * * * /bin/sh $CRASHDIR/starts/start_legacy_wd.sh bot_tg #ShellCrash-TG_BOT守护进程" >> "$TMPDIR"/cron_tmp
 	[ "$start_old" = ON ] && echo "* * * * * /bin/sh $CRASHDIR/starts/start_legacy_wd.sh shellcrash #ShellCrash保守模式守护进程" >> "$TMPDIR"/cron_tmp
 	awk '!x[$0]++' "$TMPDIR"/cron_tmp > "$TMPDIR"/cron_tmp2 #删除重复行
-	cronadd "$TMPDIR"/cron_tmp2
+	if ! cronadd "$TMPDIR"/cron_tmp2; then
+		[ "$start_old" = "ON" ] && logger "定时任务写入失败，保守模式可能无法自动拉起服务！" 31
+	fi
 	rm -f "$TMPDIR"/cron_tmp "$TMPDIR"/cron_tmp2
 	#加载条件任务
 	[ -s "$CRASHDIR"/task/afstart ] && { . "$CRASHDIR"/task/afstart; } &

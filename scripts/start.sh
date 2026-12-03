@@ -14,6 +14,9 @@
 . "$CRASHDIR"/libs/compare.sh
 . "$CRASHDIR"/libs/logger.sh
 . "$CRASHDIR"/libs/web_save.sh
+. "$CRASHDIR"/libs/check_platform.sh
+#平台/权限识别（root 以 uid 判定，避免 $USER 被登录会话污染）
+check_platform
 #特殊脚本
 bfstart(){
 	"$CRASHDIR"/starts/bfstart.sh
@@ -43,18 +46,22 @@ start)
         . "$CRASHDIR"/starts/fw_start.sh
     elif [ "$start_old" = "ON" ]; then
         start_l
-    elif [ -f /etc/rc.common ] && grep -q 'procd' /proc/1/comm; then
+    elif [ "$init_sys" = "procd" ]; then
         /etc/init.d/shellcrash start
-    elif [ "$USER" = "root" ] && grep -q 'systemd' /proc/1/comm; then
+    elif [ "$is_root" = "ON" ] && [ "$init_sys" = "systemd" ]; then
 		FragmentPath=$(systemctl show -p FragmentPath shellcrash | sed 's/FragmentPath=//')
 		[ -f "$FragmentPath" ] && {
 			sed -i "s#^ExecStart=.*#ExecStart=$COMMAND >/dev/null#" "$FragmentPath"
 			systemctl daemon-reload
 		}
 		systemctl start shellcrash.service || . "$CRASHDIR"/starts/start_error.sh
-    elif rc-status -r >/dev/null 2>&1; then
+    elif [ "$init_sys" = "openrc" ]; then
         rc-service shellcrash stop >/dev/null 2>&1
         rc-service shellcrash start
+    elif [ "$init_sys" = "generic" ]; then
+        #通用/自定义 init（如 iKuai 的 /init）：使用 legacy 启动方式
+        #开机自启由平台 init 调用 start.sh start 负责，约定见 docs/autostart.md
+        start_l
     else
         start_l
     fi
@@ -73,11 +80,11 @@ stop)
         kill -TERM "$(cat "$TMPDIR/shellcrash.pid")" 2>/dev/null
         rm -f "$TMPDIR/shellcrash.pid"
         stop_firewall
-    elif [ "$USER" = "root" ] && grep -q 'systemd' /proc/1/comm; then
+    elif [ "$is_root" = "ON" ] && [ "$init_sys" = "systemd" ]; then
         systemctl stop shellcrash.service >/dev/null 2>&1
-    elif [ -f /etc/rc.common ] && grep -q 'procd' /proc/1/comm; then
+    elif [ "$init_sys" = "procd" ]; then
         /etc/init.d/shellcrash stop >/dev/null 2>&1
-    elif rc-status -r >/dev/null 2>&1; then
+    elif [ "$init_sys" = "openrc" ]; then
         rc-service shellcrash stop >/dev/null 2>&1
     else
         stop_firewall

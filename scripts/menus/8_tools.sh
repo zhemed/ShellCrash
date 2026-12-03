@@ -702,11 +702,9 @@ userguide(){
 				setconfig ipv6_dns ON
 				setconfig cn_ipv6_route ON
 			}
-			#设置开机启动
-			[ -f /etc/rc.common -a "$(cat /proc/1/comm)" = "procd" ] && /etc/init.d/shellcrash enable
-			ckcmd systemctl && [ "$(cat /proc/1/comm)" = "systemd" ] && systemctl enable shellcrash.service > /dev/null 2>&1
+			#设置开机启动（systemd/procd/openrc/平台启动钩子统一处理）
+			. "$CRASHDIR"/menus/4_setboot.sh && allow_autostart && autostart=enable
 			rm -rf "$CRASHDIR"/.dis_startup
-			autostart=enable
 			#检测IP转发
 			if [ "$(cat /proc/sys/net/ipv4/ip_forward)" = "0" ];then
 				echo "-----------------------------------------------"
