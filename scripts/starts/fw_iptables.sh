@@ -11,7 +11,6 @@ start_ipt_route() { #iptables-route通用工具
     [ "$1" = 'iptables' ] && {
         RESERVED_IP=$reserve_ipv4
         HOST_IP=$host_ipv4
-        [ "$4" = 'shellcrash_vm' ] && HOST_IP="$vm_ipv4"
         iptables -h | grep -q '\-w' && w='-w' || w=''
     }
     [ "$1" = 'ip6tables' ] && {
@@ -50,7 +49,7 @@ start_ipt_route() { #iptables-route通用工具
     }
     #tcp&udp分别进代理链
     proxy_set() {
-        if [ "$4" != 'shellcrash_vm' ] && [ "$macfilter_type" = "白名单" ] && [ -n "$(cat $CRASHDIR/configs/mac $CRASHDIR/configs/ip_filter 2>/dev/null)" ]; then
+        if [ "$macfilter_type" = "白名单" ] && [ -n "$(cat $CRASHDIR/configs/mac $CRASHDIR/configs/ip_filter 2>/dev/null)" ]; then
             [ -s "$CRASHDIR"/configs/mac ] &&
                 for mac in $(cat "$CRASHDIR"/configs/mac); do
                     "$1" $w -t "$2" -A "$4" -p "$5" -m mac --mac-source $mac -j $JUMP
@@ -77,7 +76,6 @@ start_ipt_dns() { #iptables-dns通用工具
     #区分ipv4/ipv6
     [ "$1" = 'iptables' ] && {
         HOST_IP="$host_ipv4"
-        [ "$3" = 'shellcrash_vm_dns' ] && HOST_IP="$vm_ipv4"
         iptables -h | grep -q '\-w' && w='-w' || w=''
     }
     [ "$1" = 'ip6tables' ] && {
@@ -98,7 +96,7 @@ start_ipt_dns() { #iptables-dns通用工具
                 "$1" $w -t nat -A "$3" -s $ip -j RETURN
             done
     }
-    if [ "$3" != 'shellcrash_vm_dns' ] && [ "$macfilter_type" = "白名单" ] && [ -n "$(cat $CRASHDIR/configs/mac $CRASHDIR/configs/ip_filter 2>/dev/null)" ]; then
+    if [ "$macfilter_type" = "白名单" ] && [ -n "$(cat $CRASHDIR/configs/mac $CRASHDIR/configs/ip_filter 2>/dev/null)" ]; then
         [ -s "$CRASHDIR"/configs/mac ] &&
             for mac in $(cat "$CRASHDIR"/configs/mac); do
                 "$1" $w -t nat -A "$3" -p tcp -m mac --mac-source $mac -j REDIRECT --to-ports "$dns_redir_port"
@@ -160,12 +158,6 @@ start_iptables() { #iptables配置总入口
         else
             logger "当前设备内核可能缺少kmod_ipt_tproxy或者xt_mark模块支持，已放弃启动相关规则！" 31
         fi
-    }
-    #容器/虚拟机网段劫持
-    [ "$vm_redir" = "ON" ] && [ -n "$vm_ipv4" ] && {
-        JUMP="TPROXY --on-port $tproxy_port --tproxy-mark $fwmark"
-        start_ipt_dns iptables PREROUTING shellcrash_vm_dns
-        start_ipt_route iptables mangle PREROUTING shellcrash_vm all
     }
     #启动DNS劫持
     start_ipt_dns iptables PREROUTING shellcrash_dns #ipv4-局域网dns转发

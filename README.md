@@ -9,7 +9,7 @@
 - 仅服务本机 iKuai（arm64，musl 用户态），官方 SagerNet sing-box 内核（1.13.18，linux-arm64-musl 静态构建，无运行库依赖）
 - Tproxy 透明代理（TCP + UDP），iptables 后端
 - 仅劫持局域网流量（不改本机流量、无旁路由转发）
-- 支持 IPv6、CN-IP 绕过、QUIC 过滤、容器/虚拟机网段劫持
+- 支持 IPv6、CN-IP 绕过、QUIC 过滤
 - 与 iKuai 平台集成：`/init` 启动钩子，按平台约定开机自启
 - 开机自启：平台 init 调用 `start.sh start`（iKuai 的 `/init`），尊重 `.dis_startup`
 - 内核、CN-IP、规则集等资源均由本仓库托管，更新源固定为本仓库

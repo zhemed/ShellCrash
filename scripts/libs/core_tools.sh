@@ -13,8 +13,6 @@ core_unzip() { #$1:需要解压的文件 $2:目标文件名
 		rm -rf "$TMPDIR"/core_tmp
 	elif echo "$1" |grep -q '.gz$' ;then
 		gunzip -c "$1" > "$TMPDIR"/"$2"
-	elif echo "$1" |grep -q '.upx$' ;then
-		ln -sf "$1" "$TMPDIR"/"$2"
 	else
 		mv -f "$1" "$TMPDIR"/"$2"
 	fi
@@ -41,18 +39,13 @@ core_check(){
 		rm -rf "$1" "$TMPDIR"/core_new
 		return 2
 	else
-		rm -f "$BINDIR"/CrashCore.tar.gz "$BINDIR"/CrashCore.gz "$BINDIR"/CrashCore.upx
+		rm -f "$BINDIR"/CrashCore.tar.gz "$BINDIR"/CrashCore.gz
 		if [ -z "$zip_type" ];then
 			gzip -c "$TMPDIR/core_new" > "$BINDIR/CrashCore.gz"
 		else
 			mv -f "$1" "$BINDIR/CrashCore.$zip_type"
 		fi
-		if [ "$zip_type" = 'upx' ];then
-			rm -f "$1" "$TMPDIR"/core_new
-			ln -sf "$TMPDIR/CrashCore.upx" "$TMPDIR/CrashCore"
-		else
-			mv -f "$TMPDIR/core_new" "$TMPDIR/CrashCore"
-		fi
+				mv -f "$TMPDIR/core_new" "$TMPDIR"/CrashCore
 		core_v="$v"
 		setconfig COMMAND "$COMMAND" "$CRASHDIR"/configs/command.env && . "$CRASHDIR"/configs/command.env
 		setconfig crashcore "$crashcore"

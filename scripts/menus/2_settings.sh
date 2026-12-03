@@ -11,22 +11,18 @@ settings() { #功能设置
 		sniffer=OFF
 		echo "$crashcore" | grep -q 'singbox' && sniffer=ON
 	}
-	[ -z "$dns_mod" ] && dns_mod='mix'
-    #
     echo "-----------------------------------------------"
     echo -e "\033[30;47m欢迎使用功能设置菜单：\033[0m"
     echo "-----------------------------------------------"
-    echo -e " 1 路由模式设置:	\033[36m$redir_mod\033[0m"
-	echo -e " 2 DNS设置：		\033[36m$dns_mod\033[0m"
-	echo -e " 3 透明路由\033[32m流量过滤\033[0m"
+    echo -e " 1 透明路由\033[32m流量过滤\033[0m"
     [ "$disoverride" != "1" ] && {
-        echo -e " 4 跳过证书验证：	\033[36m$skip_cert\033[0m"
-		echo -e " 5 启用域名嗅探:	\033[36m$sniffer\033[0m"
-		echo -e " 6 自定义\033[32m端口及秘钥\033[0m"
+        echo -e " 2 跳过证书验证：	\033[36m$skip_cert\033[0m"
+		echo -e " 3 启用域名嗅探:	\033[36m$sniffer\033[0m"
+		echo -e " 4 自定义\033[32m端口及秘钥\033[0m"
     }
-    echo -e " 7 ipv6设置：		\033[36m$ipv6_redir\033[0m"
+    echo -e " 5 ipv6设置：		\033[36m$ipv6_redir\033[0m"
     echo "-----------------------------------------------"
-    echo -e " 8 \033[31m重置/备份/还原\033[0m脚本设置"
+    echo -e " 6 \033[31m重置/备份/还原\033[0m脚本设置"
     echo -e " 0 返回上级菜单 \033[0m"
     echo "-----------------------------------------------"
     read -p "请输入对应数字 > " num
@@ -34,27 +30,11 @@ settings() { #功能设置
     0)
 	;;
     1)
-        if [ "$(id -u)" != "0" -a "$USER" != "admin" ]; then
-            echo "-----------------------------------------------"
-            read -p "非root用户可能无法正确配置其他模式！依然尝试吗？(1/0) > " res
-            [ "$res" = 1 ] && set_redir_mod
-        else
-            set_redir_mod
-        fi
-		sleep 1
-        settings
-	;;
-    2)
-		. "$CRASHDIR"/menus/dns.sh && set_dns_mod
-        sleep 1
-        settings
-	;;
-    3)
         set_fw_filter
 		sleep 1
         settings
 	;;
-    4)
+    2)
         echo "-----------------------------------------------"
         if [ "$skip_cert" = "OFF" ] >/dev/null 2>&1; then
             echo -e "\033[33m已设为开启跳过本地证书验证！！\033[0m"
@@ -66,7 +46,7 @@ settings() { #功能设置
         setconfig skip_cert $skip_cert
         settings
 	;;
-    5)
+    3)
         echo "-----------------------------------------------"
         if [ "$sniffer" = "OFF" ]; then
             sniffer=ON
@@ -76,7 +56,7 @@ settings() { #功能设置
         setconfig sniffer $sniffer
         settings
 	;;
-    6)
+    4)
         if [ -n "$(pidof CrashCore)" ]; then
             echo "-----------------------------------------------"
             echo -e "\033[33m检测到服务正在运行，需要先停止服务！\033[0m"
@@ -90,11 +70,11 @@ settings() { #功能设置
         fi
         settings
 	;;
-    7)
+    5)
         set_ipv6
         settings
 	;;
-    8)
+    6)
 		echo "-----------------------------------------------"
         echo -e " 1 备份脚本设置"
         echo -e " 2 还原脚本设置"
@@ -129,26 +109,6 @@ settings() { #功能设置
     *)
         errornum
 	;;
-    esac
-}
-
-set_redir_mod() { #路由模式设置
-    [ -z "$vm_redir" ] && vm_redir='OFF'
-    echo "-----------------------------------------------"
-    echo -e "当前路由模式：\033[47;30mTproxy模式\033[0m（iptables，仅劫持局域网流量）"
-    echo -e "\033[33m本版本固定使用 Tproxy 模式，修改后需重启服务生效！\033[0m"
-    echo "-----------------------------------------------"
-    echo -e " 1 容器/虚拟机劫持：\t\033[47;30m$vm_redir\033[0m"
-    echo "-----------------------------------------------"
-    echo " 0 返回上级菜单"
-    read -p "请输入对应数字 > " num
-    case "$num" in
-    0) ;;
-    1)
-        set_firewall_vm
-        set_redir_mod
-    ;;
-    *) errornum ;;
     esac
 }
 set_fw_filter(){ #流量过滤
@@ -650,46 +610,6 @@ set_adv_config() { #端口设置
         errornum
 	;;
     esac
-}
-set_firewall_vm(){
-	if [ -n "$vm_ipv4" ]; then
-		vm_des='当前劫持'
-	else
-		vm_ipv4=$(ip a 2>&1 | grep -w 'inet' | grep 'global' | grep 'brd' | grep -E 'docker|podman|virbr|vnet|ovs|vmbr|veth|vmnic|vboxnet|lxcbr|xenbr|vEthernet' | sed 's/.*inet.//g' | sed 's/ br.*$//g' | sed 's/metric.*$//g' | tr '\n' ' ')
-		vm_des='当前获取到'
-	fi
-	echo "-----------------------------------------------"
-	echo -e "$vm_des的容器/虚拟机网段为：\033[32m$vm_ipv4\033[0m"
-	echo -e "如未包含容器网段，请先运行容器再运行脚本或者手动设置网段"
-	echo "-----------------------------------------------"
-	echo -e " 1 \033[32m启用劫持并使用默认网段\033[0m"
-	echo -e " 2 \033[36m启用劫持并自定义网段\033[0m"
-	echo -e " 3 \033[31m禁用劫持\033[0m"
-	echo -e " 0 返回上级菜单"
-	echo "-----------------------------------------------"
-	read -p "请输入对应数字 > " num
-	case "$num" in
-	1)
-		if [ -n "$vm_ipv4" ]; then
-			vm_redir=ON
-		else
-			echo -e "\033[33m请先运行容器再运行脚本或者手动设置网段\033[0m"
-		fi
-	;;
-	2)
-		echo -e "多个网段请用空格连接，可运行容器后使用【ip route】命令查看网段地址"
-		echo -e "示例：\033[32m10.88.0.0/16 172.17.0.0/16\033[0m"
-		read -p "请输入自定义网段 > " text
-		[ -n "$text" ] && vm_ipv4=$text && vm_redir=ON
-	;;
-	3)
-		vm_redir=OFF
-		unset vm_ipv4
-	;;
-	*) ;;
-	esac
-	setconfig vm_redir $vm_redir
-	setconfig vm_ipv4 "'$vm_ipv4'"
 }
 set_ipv6() { #ipv6设置
     [ -z "$ipv6_redir" ] && ipv6_redir=OFF

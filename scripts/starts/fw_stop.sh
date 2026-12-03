@@ -17,18 +17,11 @@ ckcmd iptables && {
 	#dns
 	$iptable -t nat -D PREROUTING -p tcp --dport 53 -j shellcrash_dns 2>/dev/null
 	$iptable -t nat -D PREROUTING -p udp --dport 53 -j shellcrash_dns 2>/dev/null
-	#vm_dns
-	$iptable -t nat -D PREROUTING -p tcp --dport 53 -j shellcrash_vm_dns 2>/dev/null
-	$iptable -t nat -D PREROUTING -p udp --dport 53 -j shellcrash_vm_dns 2>/dev/null
 	#TPROXY
 	$iptable -t mangle -D PREROUTING -p tcp $ports -j shellcrash_mark 2>/dev/null
 	$iptable -t mangle -D PREROUTING -p udp $ports -j shellcrash_mark 2>/dev/null
 	$iptable -t mangle -D PREROUTING -p tcp -d 28.0.0.0/8 -j shellcrash_mark 2>/dev/null
 	$iptable -t mangle -D PREROUTING -p udp -d 28.0.0.0/8 -j shellcrash_mark 2>/dev/null
-	$iptable -t mangle -D PREROUTING -p tcp $ports -j shellcrash_vm 2>/dev/null
-	$iptable -t mangle -D PREROUTING -p udp $ports -j shellcrash_vm 2>/dev/null
-	$iptable -t mangle -D PREROUTING -p tcp -d 28.0.0.0/8 -j shellcrash_vm 2>/dev/null
-	$iptable -t mangle -D PREROUTING -p udp -d 28.0.0.0/8 -j shellcrash_vm 2>/dev/null
 	$iptable -t mangle -D PREROUTING -m mark --mark $fwmark -p tcp -j TPROXY --on-port $tproxy_port 2>/dev/null
 	$iptable -t mangle -D PREROUTING -m mark --mark $fwmark -p udp -j TPROXY --on-port $tproxy_port 2>/dev/null
 	#屏蔽QUIC
@@ -42,14 +35,10 @@ ckcmd iptables && {
 	$iptable -D INPUT -p tcp -m multiport --dports "$mix_port" -j REJECT 2>/dev/null
 	$iptable -D INPUT -p udp -m multiport --dports "$mix_port" -j REJECT 2>/dev/null
 	#清理shellcrash自建表
-	for text in shellcrash_dns shellcrash_vm_dns; do
-		$iptable -t nat -F "$text" 2>/dev/null
-		$iptable -t nat -X "$text" 2>/dev/null
-	done
-	for text in shellcrash_mark shellcrash_vm; do
-		$iptable -t mangle -F "$text" 2>/dev/null
-		$iptable -t mangle -X "$text" 2>/dev/null
-	done
+	$iptable -t nat -F shellcrash_dns 2>/dev/null
+	$iptable -t nat -X shellcrash_dns 2>/dev/null
+	$iptable -t mangle -F shellcrash_mark 2>/dev/null
+	$iptable -t mangle -X shellcrash_mark 2>/dev/null
 }
 #重置ipv6规则
 ckcmd ip6tables && {

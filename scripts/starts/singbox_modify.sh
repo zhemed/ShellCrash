@@ -100,11 +100,6 @@ EOF
     [ -z "$auto_detour" ] && auto_detour='"DIRECT"'
     #sing-box 不允许 DNS 的 detour 指向空 direct 出口，没有可用代理组时不写 detour
     [ "$auto_detour" != '"DIRECT"' ] && auto_detour_line='"detour": '"$auto_detour"','
-	#ecs优化
-	[ "$ecs_subnet" = ON ] && {
-		. "$CRASHDIR"/libs/get_ecsip.sh
-		client_subnet='"client_subnet": "'"$ecs_address"'",'
-	}
     #MIX 模式：CN 域名 realip，其他 fake-ip
     global_dns=dns_fakeip
         fake_ip_filter_domain=$(cat ${CRASHDIR}/configs/fake_ip_filter ${CRASHDIR}/configs/fake_ip_filter.list 2>/dev/null | grep -Ev '#|\*|\+|Mijia' | sed '/^\s*$/d' | awk '{printf "\"%s\", ",$1}' | sed 's/, $//')
