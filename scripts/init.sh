@@ -3,7 +3,7 @@
 
 #特殊固件识别及标记
 [ -f "/etc/storage/started_script.sh" ] && { #老毛子固件
-    systype=Padavan 
+    systype=Padavan
     initdir='/etc/storage/started_script.sh'
 }
 [ -d "/jffs" ] && { #华硕固件
@@ -16,13 +16,9 @@
 }
 [ -f "/data/etc/crontabs/root" ] && systype=mi_snapshot #小米设备
 [ -w "/var/mnt/cfg/firewall" ] && systype=ng_snapshot   #NETGEAR设备
-#检查环境变量
-[ -z "$CRASHDIR" ] && [ -n "$clashdir" ] && CRASHDIR="$clashdir"
-[ -z "$CRASHDIR" ] && [ -d /tmp/SC_tmp ] && . /tmp/SC_tmp/menus/set_crashdir.sh && set_crashdir
-#移动文件
+#确认安装目录（正常由 install.sh 传入；直接执行时使用脚本所在目录）
+[ -z "$CRASHDIR" ] && CRASHDIR=$(cd "$(dirname "$0")" && pwd)
 mkdir -p "$CRASHDIR"
-rm -rf /tmp/SC_tmp/menus/set_crashdir.sh
-mv -f /tmp/SC_tmp/* "$CRASHDIR" 2>/dev/null
 ##############################
 #注意目录变更
 CFG_PATH="$CRASHDIR"/configs/ShellCrash.cfg
@@ -61,7 +57,7 @@ elif rc-status -r >/dev/null 2>&1; then
     rm -rf "$CRASHDIR"/starts/shellcrash.procd
 else
     #设为保守模式启动（覆盖安装时保留已有设置，避免把用户已关闭的保守模式改回来）
-    grep -q '^start_old=' "$CFG_PATH" 2>/dev/null || setconfig start_old 已开启
+    grep -q '^start_old=' "$CFG_PATH" 2>/dev/null || setconfig start_old ON
 	rm -rf "$CRASHDIR"/starts/shellcrash.procd
 fi
 rm -rf "$CRASHDIR"/starts/shellcrash.service
@@ -75,6 +71,7 @@ for file in start.sh starts/bfstart.sh starts/afstart.sh starts/fw_stop.sh menu.
     sed -i "s|/bin/sh|/bin/$shtype|" "$CRASHDIR/$file" 2>/dev/null
     chmod +x "$CRASHDIR/$file" 2>/dev/null
 done
+[ -f "$CRASHDIR"/version ] && version=$(cat "$CRASHDIR"/version)
 setconfig versionsh_l $version
 #生成用于执行启动服务的变量文件
 [ ! -f "$CRASHDIR"/configs/command.env ] && {
@@ -159,56 +156,17 @@ fi
 setconfig systype $systype
 #删除临时文件
 rm -rf /tmp/*rash*gz
-rm -rf /tmp/SC_tmp
-#转换&清理旧版本文件
+#准备运行目录
 mkdir -p "$CRASHDIR"/yamls
 mkdir -p "$CRASHDIR"/jsons
 mkdir -p "$CRASHDIR"/tools
 mkdir -p "$CRASHDIR"/task
 mkdir -p "$CRASHDIR"/ruleset
-for file in config.yaml.bak user.yaml proxies.yaml proxy-groups.yaml rules.yaml others.yaml; do
-    mv -f "$CRASHDIR"/"$file" "$CRASHDIR"/yamls/"$file" 2>/dev/null
-done
-[ ! -L "$CRASHDIR"/config.yaml ] && mv -f "$CRASHDIR"/config.yaml "$CRASHDIR"/yamls/config.yaml 2>/dev/null
+#安装包根目录的公共列表与任务脚本归位
 for file in fake_ip_filter mac web_save servers.list fake_ip_filter.list fallback_filter.list; do
     mv -f "$CRASHDIR"/"$file" "$CRASHDIR"/configs/"$file" 2>/dev/null
 done
-#配置文件改名
-mv -f "$CRASHDIR"/configs/ShellClash.cfg "$CFG_PATH" 2>/dev/null
-#数据库改名
-#数据库移动
-mv -f "$CRASHDIR"/*.srs "$CRASHDIR"/ruleset/ 2>/dev/null
-mv -f "$CRASHDIR"/*.mrs "$CRASHDIR"/ruleset/ 2>/dev/null
-for file in dropbear_rsa_host_key authorized_keys tun.ko ShellDDNS.sh; do
-    mv -f "$CRASHDIR"/"$file" "$CRASHDIR"/tools/"$file" 2>/dev/null
-done
-for file in cron task.list; do
-    mv -f "$CRASHDIR"/"$file" "$CRASHDIR"/task/"$file" 2>/dev/null
-done
+mv -f "$CRASHDIR"/task.list "$CRASHDIR"/task/task.list 2>/dev/null
 mv -f "$CRASHDIR"/menus/task_cmd.sh "$CRASHDIR"/task/task.sh 2>/dev/null
-#旧版文件清理
-userdel shellclash >/dev/null 2>&1
-sed -i '/shellclash/d' /etc/passwd
-sed -i '/shellclash/d' /etc/group
-rm -rf /etc/init.d/clash
-rm -rf "$CRASHDIR"/rules
-rm -f "$CRASHDIR"/singbox_providers.list "$CRASHDIR"/configs/singbox_providers.list
-[ "$systype" = "mi_snapshot" -a "$CRASHDIR" != '/data/clash' ] && rm -rf /data/clash
-for file in webget.sh misnap_init.sh core.new; do
-    rm -f "$CRASHDIR/$file"
-done
-#旧版变量改名
-sed -i "s/clashcore/crashcore/g" "$CFG_PATH"
-sed -i "s/clash_v/core_v/g" "$CFG_PATH"
-sed -i "s/clash.meta/meta/g" "$CFG_PATH"
-sed -i "s/ShellClash/ShellCrash/g" "$CFG_PATH"
-sed -i "s/cpucore=armv8/cpucore=arm64/g" "$CFG_PATH"
-sed -i "s/redir_mod=Nft基础/redir_mod=Redir模式/g" "$CFG_PATH"
-sed -i "s/redir_mod=Nft混合/redir_mod=Tproxy模式/g" "$CFG_PATH"
-sed -i "s/redir_mod=Tproxy混合/redir_mod=Tproxy模式/g" "$CFG_PATH"
-sed -i "s/redir_mod=纯净模式/firewall_area=4/g" "$CFG_PATH"
-#变量统一使用ON/OFF
-sed -i 's/=\(已启用\|已开启\)$/=ON/'  "$CFG_PATH"
-sed -i 's/=\(未启用\|未开启\)$/=OFF/' "$CFG_PATH"
 
 echo -e "\033[32m脚本初始化完成,请输入\033[30;47m $my_alias \033[0;33m命令开始使用！\033[0m"
