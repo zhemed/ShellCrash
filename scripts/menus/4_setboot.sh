@@ -1,6 +1,6 @@
 #!/bin/sh
 # Copyright (C) zhemed
-# 启动设置：开机自启（通用 init 启动钩子）、自启延时、平台启动钩子、自启网络检查
+# 启动设置：开机自启（通用 init 启动钩子）、自启延时、平台启动钩子
 
 [ -n "$__IS_MODULE_4_SETBOOT_LOADED" ] && return
 __IS_MODULE_4_SETBOOT_LOADED=1
@@ -29,7 +29,6 @@ setboot() {
     while true; do
         [ -z "$start_delay" -o "$start_delay" = 0 ] && delay=未设置 || delay="${start_delay}秒"
         check_autostart && auto_set="\033[33m禁止" || auto_set="\033[32m允许"
-        [ -z "$network_check" ] && network_check=ON
         bh_file="$(boot_hook_get 2>/dev/null)"
         [ -z "$bh_file" ] && bh_file="未检测到"
         echo "-----------------------------------------------"
@@ -38,7 +37,6 @@ setboot() {
         echo -e " 1 ${auto_set}\033[0mShellCrash开机启动"
         echo -e " 2 设置自启延时:	\033[36m$delay\033[0m	————用于解决自启后服务受限"
         echo -e " 3 平台启动钩子:	\033[36m$bh_file\033[0m	————通用init平台可指定启动脚本"
-        echo -e " 4 自启网络检查:	\033[36m$network_check\033[0m	————禁用则跳过自启时网络检查"
         echo "-----------------------------------------------"
         echo -e " 0 \033[0m返回上级菜单\033[0m"
         read -p "请输入对应数字 > " num
@@ -97,21 +95,6 @@ setboot() {
                 fi
                 ;;
             esac
-            sleep 1
-            ;;
-        4)
-            echo -e "\033[33m如果你的设备启动后可以正常使用，则无需变更设置！！\033[0m"
-            echo -e "\033[36m禁用时，如果使用了rule-set等在线规则，则可能会因无法联网而导致启动失败！\033[0m"
-            echo -e "\033[32m启用时，会导致部分性能较差或者拨号较慢的设备可能会因查询超时导致启动失败！\033[0m"
-            read -p "是否切换？(1/0) > " res
-            [ "$res" = '1' ] && {
-                if [ "$network_check" = "OFF" ]; then
-                    network_check=ON
-                else
-                    network_check=OFF
-                fi
-                setconfig network_check "$network_check"
-            }
             sleep 1
             ;;
         *)

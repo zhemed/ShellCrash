@@ -37,7 +37,6 @@ done
 | 1 开机启动 | 允许/禁止自启；禁止时写入 `.dis_startup` |
 | 2 自启延时 | 启动后延迟 N 秒再拉起服务（`start_delay`） |
 | 3 平台启动钩子 | 指定 `boot_hook` 文件；ShellCrash 会在其中维护受管启动块 |
-| 4 自启网络检查 | 启动前是否等待网络就绪 |
 
 ## 3. boot_hook（可选）
 
@@ -54,6 +53,7 @@ iKuai 的 `/init` 已直接包含启动调用，因此通常不需要配置 `boo
 ## 4. 相关文件
 
 - `scripts/libs/check_platform.sh`（启动钩子探测与维护）
+- `scripts/starts/check_network.sh`（开机首次启动前的网络就绪检查，固定启用）
 - `scripts/libs/check_autostart.sh`（自启状态检测）
 - `scripts/menus/4_setboot.sh`（启动设置菜单）
 - `scripts/start.sh`（`start` / `stop` / `restart`）
