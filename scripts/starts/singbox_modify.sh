@@ -242,12 +242,6 @@ EOF
       "listen_port": $dns_port
     },
     {
-      "type": "redirect",
-      "tag": "redirect-in",
-      "listen": "::",
-      "listen_port": $redir_port
-    },
-    {
       "type": "tproxy",
       "tag": "tproxy-in",
       "listen": "::",
@@ -261,26 +255,6 @@ EOF
 		. "$CRASHDIR"/configs/gateway.cfg
 		. "$CRASHDIR"/libs/sb_inbounds.sh
 	}
-    if [ "$redir_mod" = "混合模式" -o "$redir_mod" = "Tun模式" ]; then
-        [ "ipv6_redir" = 'ON' ] && ipv6_address='"fe80::e5c5:2469:d09b:609a/64",'
-        cat >>"$TMPDIR"/jsons/tun.json <<EOF
-{
-  "inbounds": [
-    {
-      "type": "tun",
-      "tag": "tun-in",
-      "interface_name": "utun",
-      "address": [
-        $ipv6_address
-        "28.0.0.1/30"
-      ],
-      "auto_route": false,
-      "stack": "system"
-    }
-  ]
-}
-EOF
-    fi
     #生成add_outbounds.json
     grep -qE '"tag": "DIRECT"' "$TMPDIR"/jsons/outbounds.json || add_direct='{ "tag": "DIRECT", "type": "direct" }'
     grep -qE '"tag": "REJECT"' "$TMPDIR"/jsons/outbounds.json || add_reject='{ "tag": "REJECT", "type": "block" }'

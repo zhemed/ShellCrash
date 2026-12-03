@@ -9,7 +9,7 @@ __IS_MODULE_8_TOOLS_LOADED=1
 
 stop_iptables() {
 	iptables -w -t nat -D PREROUTING -p tcp -m multiport --dports $ssh_port -j REDIRECT --to-ports 22 >/dev/null 2>&1
-	ip6tables -w -t nat -A PREROUTING -p tcp -m multiport --dports $ssh_port -j REDIRECT --to-ports 22 >/dev/null 2>&1
+	ip6tables -w -t nat -D PREROUTING -p tcp -m multiport --dports $ssh_port -j REDIRECT --to-ports 22 >/dev/null 2>&1
 }
 
 ssh_tools() {
@@ -514,56 +514,28 @@ testcommand(){
 		exit;
 	    ;;
 	4)
-		if [ "$firewall_mod" = "nftables" ];then
-			nft list table inet shellcrash | sed '/set cn_ip {/,/}/d;/set cn_ip6 {/,/}/d;/^[[:space:]]*}/d'
-		else
-			[ "$firewall_area" = 1 -o "$firewall_area" = 3 -o "$firewall_area" = 5 -o "$vm_redir" = "ON" ] && {
-				echo "----------------Redir+DNS---------------------"
-				iptables -t nat -L PREROUTING --line-numbers
-				iptables -t nat -L shellcrash_dns --line-numbers
-				[ -n "$(echo $redir_mod | grep -E 'Redir模式|混合模式')" ] && iptables -t nat -L shellcrash --line-numbers
-				[ -n "$(echo $redir_mod | grep -E 'Tproxy模式|混合模式|Tun模式')" ] && {
-					echo "----------------Tun/Tproxy-------------------"
-					iptables -t mangle -L PREROUTING --line-numbers
-					iptables -t mangle -L shellcrash_mark --line-numbers
-				}
-			}
-			[ "$firewall_area" = 2 -o "$firewall_area" = 3 ] && {
-				echo "-------------OUTPUT-Redir+DNS----------------"
-				iptables -t nat -L OUTPUT --line-numbers
-				iptables -t nat -L shellcrash_dns_out --line-numbers
-				[ -n "$(echo $redir_mod | grep -E 'Redir模式|混合模式')" ] && iptables -t nat -L shellcrash_out --line-numbers
-				[ -n "$(echo $redir_mod | grep -E 'Tproxy模式|混合模式|Tun模式')" ] && {
-					echo "------------OUTPUT-Tun/Tproxy---------------"
-					iptables -t mangle -L OUTPUT --line-numbers
-					iptables -t mangle -L shellcrash_mark_out --line-numbers
-				}
-			}
-			[ "$ipv6_redir" = "ON" ] && {
-				[ "$firewall_area" = 1 -o "$firewall_area" = 3 ] && {
-					ip6tables -t nat -L >/dev/null 2>&1 && {
-						echo "-------------IPV6-Redir+DNS-------------------"
-						ip6tables -t nat -L PREROUTING --line-numbers
-						ip6tables -t nat -L shellcrashv6_dns --line-numbers
-						[ -n "$(echo $redir_mod | grep -E 'Redir模式|混合模式')" ] && ip6tables -t nat -L shellcrashv6 --line-numbers
-					}
-					[ -n "$(echo $redir_mod | grep -E 'Tproxy模式|混合模式|Tun模式')" ] && {
-						echo "-------------IPV6-Tun/Tproxy------------------"
-						ip6tables -t mangle -L PREROUTING --line-numbers
-						ip6tables -t mangle -L shellcrashv6_mark --line-numbers
-					}
-				}
-			}
-			[ "$vm_redir" = "ON" ] && {
-						echo "-------------vm-Redir-------------------"
-						iptables -t nat -L shellcrash_vm --line-numbers
-						iptables -t nat -L shellcrash_vm_dns --line-numbers
-			}
-			echo "----------------本机防火墙---------------------"
-			iptables -L INPUT --line-numbers
-		fi
+		echo "----------------Tproxy+DNS-------------------"
+		iptables -t mangle -L PREROUTING --line-numbers
+		iptables -t mangle -L shellcrash_mark --line-numbers
+		echo "----------------DNS--------------------------"
+		iptables -t nat -L PREROUTING --line-numbers
+		iptables -t nat -L shellcrash_dns --line-numbers
+		[ "$ipv6_redir" = "ON" ] && {
+			echo "----------------IPV6-Tproxy+DNS---------------"
+			ip6tables -t mangle -L PREROUTING --line-numbers
+			ip6tables -t mangle -L shellcrashv6_mark --line-numbers
+			ip6tables -t nat -L shellcrashv6_dns --line-numbers
+		}
+		[ "$vm_redir" = "ON" ] && {
+			echo "-------------vm-Tproxy+DNS-------------------"
+			iptables -t mangle -L shellcrash_vm --line-numbers
+			iptables -t nat -L shellcrash_vm_dns --line-numbers
+		}
+		echo "----------------本机防火墙---------------------"
+		iptables -L INPUT --line-numbers
 		exit;
 	    ;;
+
 	5)
         config_path="$CRASHDIR"/jsons/config.json
 		echo "-----------------------------------------------"
@@ -673,21 +645,13 @@ userguide(){
 		echo -e "\033[0m(你之后依然可以在设置中更改各种配置)\033[0m"
 		echo "-----------------------------------------------"
 		echo -e " 1 \033[32m路由设备配置局域网透明代理\033[0m"
-		echo -e " 2 \033[36mLinux设备仅配置本机代理\033[0m"
-		[ -f "$CFG_PATH.bak" ] && echo -e " 3 \033[33m还原之前备份的设置\033[0m"
+		[ -f "$CFG_PATH.bak" ] && echo -e " 2 \033[33m还原之前备份的设置\033[0m"
 		echo "-----------------------------------------------"
 		read -p "请输入对应数字 > " num
 		case "$num" in
 		1)
-			#设置运行模式
-			redir_mod="混合模式"
-			[ -n "$(echo $cputype | grep -E "linux.*mips.*")" ] && {
-				if grep -qE '^TPROXY$' /proc/net/ip_tables_targets || modprobe xt_TPROXY >/dev/null 2>&1; then
-					redir_mod="Tproxy模式"
-				else
-					redir_mod="Redir模式"
-				fi
-			}
+			#设置运行模式（固定使用 Tproxy 模式，仅劫持局域网流量）
+			redir_mod="Tproxy模式"
 			crashcore=singbox
 			setconfig crashcore "$crashcore"
 			setconfig redir_mod "$redir_mod"
@@ -720,11 +684,6 @@ userguide(){
 			sysctl -w net.bridge.bridge-nf-call-ip6tables=0 > /dev/null 2>&1
 			;;
 		2)
-			setconfig redir_mod "Redir模式"
-			setconfig common_ports "OFF"
-			setconfig firewall_area '2'
-		    ;;
-		3)
 			mv -f $CFG_PATH.bak $CFG_PATH
 			echo -e "\033[32m脚本设置已还原！\033[0m"
 			echo -e "\033[33m请重新启动脚本！\033[0m"

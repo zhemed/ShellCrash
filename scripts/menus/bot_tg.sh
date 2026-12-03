@@ -60,8 +60,6 @@ EOF
 {
   "inline_keyboard":[
     [
-      {"text":"✈️ 启用劫持","callback_data":"start_redir"},
-      {"text":"💧 纯净模式","callback_data":"stop_redir"},
       {"text":"🕹 重启服务","callback_data":"restart"}
     ],
     [
@@ -145,20 +143,6 @@ download_file(){
 	fi
 }
 ### --- 具体操作函数 --- ###
-do_start_fw(){
-	[ -z "$redir_mod_bf" ] && redir_mod_bf='Redir模式'
-	redir_mod=$redir_mod_bf
-	setconfig redir_mod $redir_mod
-	"$CRASHDIR"/start.sh start_firewall
-    echo "ShellCrash 透明路由*$redir_mod_bf*已启用！" > "$LOGFILE"
-}
-do_stop_fw(){
-	redir_mod_bf=$redir_mod
-	redir_mod='纯净模式'
-	setconfig redir_mod $redir_mod
-	"$CRASHDIR"/start.sh stop_firewall
-    echo "ShellCrash 已切换到纯净模式！" > "$LOGFILE"
-}
 do_restart(){
     "$CRASHDIR"/start.sh restart
     echo "ShellCrash 服务已重启！" > "$LOGFILE"
@@ -230,26 +214,6 @@ polling(){
 			continue
 		}
 		[ -n "$CALLBACK" ] && case "$CALLBACK" in
-			"start_redir")
-				if [ "$redir_mod" = '纯净模式' ];then
-					do_start_fw
-					send_msg  "已切换到$redir_mod_bf！"
-				else
-					send_msg  "当前已经是$redir_mod！"
-				fi
-				send_menu 
-				continue
-			;;
-			"stop_redir")
-				if [ "$redir_mod" != '纯净模式' ];then
-					do_stop_fw
-					send_msg  "已切换到纯净模式"
-				else
-					send_msg  "当前已经是纯净模式！"
-				fi
-				send_menu 
-				continue
-			;;
 			"restart")
 				do_restart
 				send_msg  "🔄 服务已重启"

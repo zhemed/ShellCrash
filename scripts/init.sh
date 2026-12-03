@@ -83,12 +83,10 @@ setconfig versionsh_l $version
 }
 COMMAND='"$TMPDIR/CrashCore run -D $BINDIR -C $TMPDIR/jsons"'
 setconfig COMMAND "$COMMAND" "$CRASHDIR"/configs/command.env
-#设置防火墙执行模式
-grep -q 'firewall_mod' "$CFG_PATH" 2>/dev/null || {
-    firewall_mod=iptables
-    nft add table inet shellcrash 2>/dev/null && firewall_mod=nftables
-    setconfig firewall_mod $firewall_mod
-}
+#本项目固定：iptables 后端、Tproxy 模式、仅劫持局域网流量
+setconfig firewall_mod iptables
+setconfig redir_mod Tproxy模式
+setconfig firewall_area 1
 #设置更新地址
 [ -n "$url" ] && setconfig update_url $url
 #设置环境变量

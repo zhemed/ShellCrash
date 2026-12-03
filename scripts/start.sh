@@ -42,9 +42,7 @@ start)
     stop_firewall                          #清理路由策略
 	rm -f "$CRASHDIR"/\.start_error #移除自启失败标记
     #使用不同方式启动服务
-	if [ "$firewall_area" = "5" ]; then #主旁转发
-        . "$CRASHDIR"/starts/fw_start.sh
-    elif [ "$start_old" = "ON" ]; then
+	if [ "$start_old" = "ON" ]; then
         start_l
     elif [ "$init_sys" = "procd" ]; then
         /etc/init.d/shellcrash start

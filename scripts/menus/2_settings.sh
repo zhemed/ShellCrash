@@ -133,146 +133,22 @@ settings() { #功能设置
 }
 
 set_redir_mod() { #路由模式设置
-    set_redir_config() {
-        setconfig redir_mod $redir_mod
-        setconfig dns_mod $dns_mod
-        echo "-----------------------------------------------"
-        echo -e "\033[36m已设为 $redir_mod ！！\033[0m"
-    }
-    [ -n "$(ls /dev/net/tun 2>/dev/null)" ] || ip tuntap >/dev/null 2>&1 || modprobe tun 2>/dev/null && sup_tun=1
-    [ -z "$firewall_area" ] && firewall_area=1
-    [ -z "$redir_mod" ] && [ "$(id -u)" = "0" -o "$USER" = "admin" ] && redir_mod='Redir模式'
-    [ -z "$redir_mod" ] && redir_mod='纯净模式'
-    firewall_area_dsc=$(echo "仅局域网 仅本机 局域网+本机 纯净模式 主-旁转发($bypass_host)" | cut -d' ' -f$firewall_area)
+    [ -z "$vm_redir" ] && vm_redir='OFF'
     echo "-----------------------------------------------"
-    echo -e "当前路由模式为：\033[47;30m$redir_mod\033[0m；ShellCrash核心为：\033[47;30m $crashcore \033[0m"
-    echo -e "\033[33m切换模式后需要手动重启服务以生效！\033[0m"
+    echo -e "当前路由模式：\033[47;30mTproxy模式\033[0m（iptables，仅劫持局域网流量）"
+    echo -e "\033[33m本版本固定使用 Tproxy 模式，修改后需重启服务生效！\033[0m"
     echo "-----------------------------------------------"
-    [ $firewall_area -le 3 ] && {
-        echo -e " 1 \033[32mRedir模式\033[0m：    Redir转发TCP，不转发UDP"
-        echo -e " 2 \033[36m混合模式\033[0m：     Redir转发TCP，Tun转发UDP"
-        echo -e " 3 \033[32mTproxy模式\033[0m：   Tproxy转发TCP&UDP"
-        echo -e " 4 \033[33mTun模式\033[0m：      Tun转发TCP&UDP(占用高不推荐)"
-        echo "-----------------------------------------------"
-    }
-    [ "$firewall_area" = 5 ] && {
-        echo -e " 5 \033[32mTCP旁路转发\033[0m：    仅转发TCP流量至旁路由"
-        echo -e " 6 \033[36mT&U旁路转发\033[0m：    转发TCP&UDP流量至旁路由"
-        echo "-----------------------------------------------"
-    }
-    echo -e " 7 设置路由劫持范围：	\033[47;30m$firewall_area_dsc\033[0m"
-    echo -e " 8 容器/虚拟机劫持：	\033[47;30m$vm_redir\033[0m"
-    echo -e " 9 切换防火墙应用：	\033[47;30m$firewall_mod\033[0m"
-	echo "-----------------------------------------------"
+    echo -e " 1 容器/虚拟机劫持：\t\033[47;30m$vm_redir\033[0m"
+    echo "-----------------------------------------------"
     echo " 0 返回上级菜单"
     read -p "请输入对应数字 > " num
     case "$num" in
     0) ;;
     1)
-        redir_mod=Redir模式
-        set_redir_config
-        set_redir_mod
-	;;
-    2)
-        if [ -n "$sup_tun" ]; then
-            redir_mod=混合模式
-            set_redir_config
-        else
-            echo -e "\033[31m设备未检测到Tun内核模块，请尝试其他模式或者安装相关依赖！\033[0m"
-            sleep 1
-        fi
-        set_redir_mod
-	;;
-    3)
-        if [ "$firewall_mod" = "iptables" ]; then
-            if [ -f /etc/init.d/qca-nss-ecm -a "$systype" = "mi_snapshot" ]; then
-                read -p "xiaomi设备的QOS服务与本模式冲突，是否禁用相关功能？(1/0) > " res
-                [ "$res" = '1' ] && {
-                    /data/shellcrash_init.sh tproxyfix
-                    redir_mod=Tproxy模式
-                    set_redir_config
-                }
-            elif grep -qE '^TPROXY$' /proc/net/ip_tables_targets || modprobe xt_TPROXY >/dev/null 2>&1; then
-                redir_mod=Tproxy模式
-                set_redir_config
-            else
-                echo -e "\033[31m设备未检测到iptables-mod-tproxy模块，请尝试其他模式或者安装相关依赖！\033[0m"
-                sleep 1
-            fi
-        elif [ "$firewall_mod" = "nftables" ]; then
-            if modprobe nft_tproxy >/dev/null 2>&1 || lsmod 2>/dev/null | grep -q nft_tproxy; then
-                redir_mod=Tproxy模式
-                set_redir_config
-            else
-                echo -e "\033[31m设备未检测到nft_tproxy内核模块，请尝试其他模式或者安装相关依赖！\033[0m"
-                sleep 1
-            fi
-        fi
-        set_redir_mod
-	;;
-    4)
-        if [ -n "$sup_tun" ]; then
-            redir_mod=Tun模式
-            set_redir_config
-        else
-            echo -e "\033[31m设备未检测到Tun内核模块，请尝试其他模式或者安装相关依赖！\033[0m"
-            sleep 1
-        fi
-        set_redir_mod
-	;;
-    5)
-        redir_mod='TCP旁路转发'
-        set_redir_config
-        set_redir_mod
-	;;
-    6)
-        redir_mod='T&U旁路转发'
-        set_redir_config
-        set_redir_mod
-	;;
-    7)
-        set_firewall_area
-        set_redir_mod
-	;;
-    8)
         set_firewall_vm
         set_redir_mod
-	;;
-    9)
-        if [ "$firewall_mod" = 'iptables' ]; then
-            if nft add table inet shellcrash 2>/dev/null; then
-                firewall_mod=nftables
-                redir_mod=Redir模式
-                setconfig redir_mod $redir_mod
-            else
-                echo -e "\033[31m当前设备未安装nftables或者nftables版本过低(<1.0.2),无法切换！\033[0m"
-            fi
-        elif [ "$firewall_mod" = 'nftables' ]; then
-            if ckcmd iptables; then
-                firewall_mod=iptables
-                redir_mod=Redir模式
-                setconfig redir_mod $redir_mod
-            else
-                echo -e "\033[31m当前设备未安装iptables,无法切换！\033[0m"
-            fi
-        else
-            iptables -j REDIRECT -h >/dev/null 2>&1 && firewall_mod=iptables
-            nft add table inet shellcrash 2>/dev/null && firewall_mod=nftables
-            if [ -n "$firewall_mod" ]; then
-                redir_mod=Redir模式
-                setconfig redir_mod $redir_mod
-                setconfig firewall_mod $firewall_mod
-            else
-                echo -e "\033[31m检测不到可用的防火墙应用(iptables/nftables),无法切换！\033[0m"
-            fi
-        fi
-        sleep 1
-        setconfig firewall_mod $firewall_mod
-        set_redir_mod
-	;;
-    *)
-        errornum
-	;;
+    ;;
+    *) errornum ;;
     esac
 }
 set_fw_filter(){ #流量过滤
@@ -297,7 +173,7 @@ set_fw_filter(){ #流量过滤
 	;;
     1)
         echo "-----------------------------------------------"
-        if [ -n "$(pidof CrashCore)" ] && [ "$firewall_mod" = 'iptables' ]; then
+        if [ -n "$(pidof CrashCore)" ]; then
             read -p "切换时将停止服务，是否继续？(1/0) > " res
             [ "$res" = 1 ] && "$CRASHDIR"/start.sh stop && set_common_ports
         else
@@ -316,23 +192,19 @@ set_fw_filter(){ #流量过滤
 	;;
     3)
         echo "-----------------------------------------------"
-        if [ -n "$(echo "$redir_mod" | grep -oE '混合|Tproxy|Tun')" ]; then
-            if [ "$quic_rj" = "OFF" ]; then
-                echo -e "\033[33m已禁止QUIC流量通过ShellCrash内核！！\033[0m"
-                quic_rj=ON
-            else
-                echo -e "\033[33m已取消禁止QUIC协议流量！！\033[0m"
-                quic_rj=OFF
-            fi
-            setconfig quic_rj $quic_rj
+        if [ "$quic_rj" = "OFF" ]; then
+            echo -e "\033[33m已禁止QUIC流量通过ShellCrash内核！！\033[0m"
+            quic_rj=ON
         else
-            echo -e "\033[33m当前模式默认不会代理UDP流量，无需设置！！\033[0m"
+            echo -e "\033[33m已取消禁止QUIC协议流量！！\033[0m"
+            quic_rj=OFF
         fi
+        setconfig quic_rj $quic_rj
         sleep 1
         set_fw_filter
 	;;
     4)
-        if [ -n "$(ipset -v 2>/dev/null)" ] || [ "$firewall_mod" = 'nftables' ]; then
+        if [ -n "$(ipset -v 2>/dev/null)" ]; then
             if [ "$cn_ip_route" = "OFF" ]; then
                 echo -e "\033[32m已开启CN_IP绕过内核功能！！\033[0m"
                 echo -e "\033[31m注意！！！此功能会导致全局模式及一切CN相关规则失效！！！\033[0m"
@@ -344,7 +216,7 @@ set_fw_filter(){ #流量过滤
             fi
             setconfig cn_ip_route $cn_ip_route
         else
-            echo -e "\033[31m当前设备缺少ipset模块或未使用nftables模式，无法启用绕过功能！！\033[0m"
+            echo -e "\033[31m当前设备缺少ipset模块，无法启用绕过功能！！\033[0m"
             sleep 1
         fi
         set_fw_filter
@@ -463,7 +335,7 @@ set_cust_host_ipv4() { #自定义ipv4透明路由网段
 	read -p "请输入对应的序号或需要额外添加的网段 > " text
 	case "$text" in
 	2)
-		if [ "$replace_default_host_ipv4" == "OFF" ]; then
+		if [ "$replace_default_host_ipv4" = "OFF" ]; then
 			replace_default_host_ipv4="ON"
 		else
 			replace_default_host_ipv4="OFF"
@@ -727,18 +599,12 @@ set_adv_config() { #端口设置
             setconfig authentication
             echo 密码已移除！
         else
-            if [ "$local_proxy" = "ON" -a "$local_type" = "环境变量" ]; then
-                echo "-----------------------------------------------"
-                echo -e "\033[33m请先禁用本机劫持功能或使用增强模式！\033[0m"
-                sleep 1
+            authentication=$(echo $input | grep :)
+            if [ -n "$authentication" ]; then
+                setconfig authentication "'$authentication'"
+                echo -e "\033[32m设置成功！！！\033[0m"
             else
-                authentication=$(echo $input | grep :)
-                if [ -n "$authentication" ]; then
-                    setconfig authentication "'$authentication'"
-                    echo -e "\033[32m设置成功！！！\033[0m"
-                else
-                    echo -e "\033[31m输入有误，请重新输入！\033[0m"
-                fi
+                echo -e "\033[31m输入有误，请重新输入！\033[0m"
             fi
         fi
         set_adv_config
@@ -787,7 +653,7 @@ set_adv_config() { #端口设置
 	;;
     9)
         echo "-----------------------------------------------"
-        echo -e "\033[33m仅限Tproxy、Tun或混合模式路由表出现冲突时才需要设置！\033[0m"
+        echo -e "\033[33m仅限 Tproxy 模式路由表出现冲突时才需要设置！\033[0m"
         read -p "请输入路由表地址(不明勿动！建议102-125之间) > " table
         if [ -n "$table" ]; then
             [ "$table" = "0" ] && table="100"
@@ -800,55 +666,6 @@ set_adv_config() { #端口设置
         errornum
 	;;
     esac
-}
-set_firewall_area() { #路由范围设置
-    [ -z "$vm_redir" ] && vm_redir='OFF'
-    echo "-----------------------------------------------"
-    echo -e "\033[31m注意：\033[0m基于桥接网卡的Docker/虚拟机流量，请单独启用！"
-    echo -e "\033[33m如你使用了第三方DNS如smartdns等，请勿启用本机劫持或使用shellcrash用户执行！\033[0m"
-    echo "-----------------------------------------------"
-    echo -e " 1 \033[32m仅劫持局域网流量\033[0m"
-    echo -e " 2 \033[36m仅劫持本机流量\033[0m"
-    echo -e " 3 \033[32m劫持局域网+本机流量\033[0m"
-    echo -e " 4 不配置流量劫持(纯净模式)\033[0m"
-    #echo -e " 5 \033[33m转发局域网流量到旁路由设备\033[0m"
-    echo -e " 0 返回上级菜单"
-    echo "-----------------------------------------------"
-    read -p "请输入对应数字 > " num
-    case "$num" in
-    0) ;;
-    [1-4])
-        [ $firewall_area -ge 4 ] && {
-            redir_mod=Redir模式
-            setconfig redir_mod $redir_mod
-        }
-        [ "$num" = 4 ] && {
-            redir_mod=纯净模式
-            setconfig redir_mod $redir_mod
-        }
-        firewall_area=$num
-        setconfig firewall_area $firewall_area
-	;;
-    5)
-        echo "-----------------------------------------------"
-        echo -e "\033[31m注意：\033[0m此功能存在多种风险如无网络基础请勿尝试！"
-        echo -e "\033[33m说明：\033[0m此功能不启动内核仅配置防火墙转发，且子设备无需额外设置网关DNS"
-        echo -e "\033[33m说明：\033[0m支持防火墙分流及设备过滤，支持部分定时任务，但不支持ipv6！"
-        echo -e "\033[31m注意：\033[0m如需代理UDP，请确保旁路由运行了支持UDP代理的模式！"
-        echo -e "\033[31m注意：\033[0m如使用systemd方式启动，内核依然会空载运行，建议使用保守模式！"
-        echo "-----------------------------------------------"
-        read -p "请输入旁路由IPV4地址 > " bypass_host
-        [ -n "$bypass_host" ] && {
-            firewall_area=$num
-            setconfig firewall_area $firewall_area
-            setconfig bypass_host $bypass_host
-            redir_mod=TCP旁路转发
-            setconfig redir_mod $redir_mod
-        }
-	;;
-    *) errornum ;;
-    esac
-    sleep 1
 }
 set_firewall_vm(){
 	if [ -n "$vm_ipv4" ]; then

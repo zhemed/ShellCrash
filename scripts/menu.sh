@@ -46,7 +46,7 @@ checkport() { #检查端口冲突
 ckstatus() { #脚本启动前检查
     versionsh=$(cat "$CRASHDIR"/version)
     [ -n "$versionsh" ] && versionsh_l=$versionsh
-    [ -z "$redir_mod" ] && redir_mod=纯净模式
+    [ -z "$redir_mod" ] && redir_mod=Tproxy模式
     #获取本机host地址
     [ -z "$host" ] && host=$(ubus call network.interface.lan status 2>&1 | grep \"address\" | grep -oE '[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}')
     [ -z "$host" ] && host=$(ip a 2>&1 | grep -w 'inet' | grep 'global' | grep 'lan' | grep -E ' 1(92|0|72)\.' | sed 's/.*inet.//g' | sed 's/\/[0-9][0-9].*$//g' | head -n 1)
@@ -73,15 +73,12 @@ ckstatus() { #脚本启动前检查
     if [ -n "$PID" ]; then
         run="\033[32m正在运行（$redir_mod）\033[0m"
         running_status
-    elif [ "$firewall_area" = 5 ] && [ -n "$(ip route list table 100)" ]; then
-        run="\033[32m已设置（$redir_mod）\033[0m"
     else
         run="\033[31m没有运行（$redir_mod）\033[0m"
         #检测系统端口占用
         checkport
     fi
     corename=SingBox
-    [ "$firewall_area" = 5 ] && corename='转发'
     [ -f "$TMPDIR"/debug.log -o -f "$CRASHDIR"/debug.log -a -n "$PID" ] && auto="\033[33m并处于debug状态！\033[0m"
     #输出状态
     echo "-----------------------------------------------"

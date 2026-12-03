@@ -29,7 +29,7 @@ gateway(){
 	0) ;;
 	1)
         echo "-----------------------------------------------"
-        if [ -n "$(pidof CrashCore)" ] && [ "$firewall_mod" = 'iptables' ]; then
+        if [ -n "$(pidof CrashCore)" ]; then
             read -p "需要先停止服务，是否继续？(1/0) > " res
             [ "$res" = 1 ] && "$CRASHDIR"/start.sh stop && set_fw_wan
         else
@@ -614,4 +614,3 @@ set_wireguard(){
 	*) errornum ;;
 	esac		
 }
-

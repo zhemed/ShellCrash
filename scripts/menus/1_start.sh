@@ -9,11 +9,6 @@ startover() {
     echo -ne "                                   \r"
     echo -e "\033[32m服务已启动！\033[0m"
     echo -e "请使用 \033[4;36mhttp://$host$hostdir\033[0m 管理内置规则"
-    if [ "$redir_mod" = "纯净模式" ]; then
-        echo "-----------------------------------------------"
-        echo -e "其他设备可以使用PAC配置连接：\033[4;32mhttp://$host:$db_port/ui/pac\033[0m"
-        echo -e "或者使用HTTP/SOCK5方式连接：IP{\033[36m$host\033[0m}端口{\033[36m$mix_port\033[0m}"
-    fi
     return 0
 }
 start_core() {
@@ -34,10 +29,5 @@ start_core() {
     fi
 }
 start_service() {
-    if [ "$firewall_area" = 5 ]; then
-        "$CRASHDIR"/start.sh start
-        echo -e "\033[32m已完成防火墙设置！\033[0m"
-    else
-        start_core
-    fi
+    start_core
 }

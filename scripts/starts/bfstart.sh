@@ -18,9 +18,8 @@
 . "$CRASHDIR"/starts/check_geo.sh
 . "$CRASHDIR"/starts/check_core.sh
 #缺省值
-[ -z "$redir_mod" ] && [ "$(id -u)" = "0" -o "$USER" = "admin" ] && redir_mod='Redir模式'
+[ -z "$redir_mod" ] && redir_mod='Tproxy模式'
 [ -z "$dns_mod" ] && dns_mod='redir_host'
-[ -z "$redir_mod" ] && firewall_area='4'
 routing_mark=$((fwmark + 2))
 
 makehtml() { #生成面板跳转文件
@@ -103,14 +102,14 @@ else
 fi
 #检查下载cnip绕过相关文件
 [ "$cn_ip_route" = "ON" ] && [ "$dns_mod" != "fake-ip" ] && {
-	[ "$firewall_mod" = nftables ] || ckcmd ipset && {
+	ckcmd ipset && {
 		. "$CRASHDIR"/starts/check_cnip.sh
 		ck_cn_ipv4
 		[ "$ipv6_redir" = "ON" ] && ck_cn_ipv6
 	}
 }
-#添加shellcrash用户
-[ "$firewall_area" = 2 ] || [ "$firewall_area" = 3 ] || [ "$(cat /proc/1/comm)" = "systemd" ] &&
+#添加shellcrash用户（systemd 服务以该用户运行）
+[ "$(cat /proc/1/comm)" = "systemd" ] &&
 	[ -z "$(id shellcrash 2>/dev/null | grep 'root')" ] && {
 	ckcmd userdel && userdel shellcrash 2>/dev/null
 	sed -i '/0:7890/d' /etc/passwd
@@ -122,8 +121,6 @@ fi
 		echo "shellcrash:x:0:7890:::" >>/etc/passwd
 	fi
 }
-#加载系统内核组件
-[ "$redir_mod" = "Tun模式" -o "$redir_mod" = "混合模式" ] && ckcmd modprobe && modprobe tun 2>/dev/null
 #清理debug日志
 rm -rf /tmp/ShellCrash/debug.log
 rm -rf "$CRASHDIR"/debug.log
