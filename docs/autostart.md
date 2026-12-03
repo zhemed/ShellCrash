@@ -53,7 +53,6 @@ iKuai 的 `/init` 已直接包含启动调用，因此通常不需要配置 `boo
 ## 4. 相关文件
 
 - `scripts/libs/check_platform.sh`（启动钩子探测与维护）
-- `scripts/starts/check_network.sh`（开机首次启动前的网络就绪检查，固定启用）
 - `scripts/libs/check_autostart.sh`（自启状态检测）
 - `scripts/menus/4_setboot.sh`（启动设置菜单）
 - `scripts/start.sh`（`start` / `stop` / `restart`）

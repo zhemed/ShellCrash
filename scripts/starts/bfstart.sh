@@ -23,9 +23,6 @@
 [ -z "$dns_mod" ] && dns_mod='mix'
 routing_mark=$((fwmark + 2))
 
-#检测网络连接
-#自启时等待网络就绪（仅本次开机首次启动时检查）
-[ ! -f "$TMPDIR"/crash_start_time ] && ckcmd ping && . "$CRASHDIR"/starts/check_network.sh && check_network
 [ -z "$crashcore" ] && crashcore=singbox
 #检查内核配置文件
 if [ ! -f "$core_config" ]; then
