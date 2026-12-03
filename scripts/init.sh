@@ -60,8 +60,8 @@ elif rc-status -r >/dev/null 2>&1; then
     chmod 755 /etc/init.d/shellcrash
     rm -rf "$CRASHDIR"/starts/shellcrash.procd
 else
-    #设为保守模式启动
-    setconfig start_old 已开启
+    #设为保守模式启动（覆盖安装时保留已有设置，避免把用户已关闭的保守模式改回来）
+    grep -q '^start_old=' "$CFG_PATH" 2>/dev/null || setconfig start_old 已开启
 	rm -rf "$CRASHDIR"/starts/shellcrash.procd
 fi
 rm -rf "$CRASHDIR"/starts/shellcrash.service
