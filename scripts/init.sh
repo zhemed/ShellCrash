@@ -87,6 +87,8 @@ setconfig COMMAND "$COMMAND" "$CRASHDIR"/configs/command.env
 setconfig firewall_mod iptables
 setconfig redir_mod Tproxy模式
 setconfig firewall_area 1
+#本仓库仅支持官方 sing-box 内核（旧配置如 singboxr/clash 等统一归一化）
+setconfig crashcore singbox
 #设置更新地址
 [ -n "$url" ] && setconfig update_url $url
 #设置环境变量
