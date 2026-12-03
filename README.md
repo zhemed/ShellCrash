@@ -1,12 +1,12 @@
 # ShellCrash（自维护精简版）
 
-基于 ShellCrash 1.9.4 的自维护版本，使用 **官方 sing-box** 内核，固定 **Tproxy 模式 + iptables**，**仅劫持局域网流量**。
+基于 ShellCrash 1.9.4 的自维护版本，使用 **官方 sing-box（Linux musl 静态构建）** 内核，固定 **Tproxy 模式 + iptables**，**仅劫持局域网流量**。
 
 > 与上游版本的区别：不提供 Clash / Meta / SingBoxR 内核，不包含 Redir / 混合 / Tun / 旁路转发模式，不包含内置面板与 Docker 部署。
 
 ## 特性
 
-- 仅服务本机 iKuai（arm64），官方 SagerNet sing-box 内核（1.13.18）
+- 仅服务本机 iKuai（arm64，musl 用户态），官方 SagerNet sing-box 内核（1.13.18，linux-arm64-musl 静态构建，无运行库依赖）
 - Tproxy 透明代理（TCP + UDP），iptables 后端
 - 仅劫持局域网流量（不改本机流量、无旁路由转发）
 - 支持 IPv6、CN-IP 绕过、QUIC 过滤、容器/虚拟机网段劫持
@@ -83,7 +83,7 @@ crash -h     # 查看帮助
 
 | 项 | 本版本 | 上游 |
 |---|---|---|
-| 内核 | 仅官方 sing-box | Clash / Meta / SingBoxR / sing-box |
+| 内核 | 仅官方 sing-box（musl 静态构建） | Clash / Meta / SingBoxR / sing-box |
 | 代理模式 | 仅 Tproxy（iptables） | Redir / 混合 / Tproxy / Tun / 旁路转发 |
 | 劫持范围 | 仅局域网 | 本机 / 局域网+本机 / 纯净模式 / 主-旁转发 |
 | 内置面板 | 无（无内置面板与 Clash API） | 部分版本带面板 |

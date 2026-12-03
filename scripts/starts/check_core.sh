@@ -10,7 +10,7 @@ check_core() { #检查及下载内核文件
         logger "未找到【$crashcore】核心，正在下载！" 33
         [ -z "$cpucore" ] && . "$CRASHDIR"/libs/check_cpucore.sh && check_cpucore
         [ -z "$cpucore" ] && logger 找不到设备的CPU信息，请手动指定处理器架构类型！ 31 && exit 1
-        core_webget || logger "核心下载失败，请重新运行或更换安装源！" 31  
+        core_webget || logger "核心下载或校验失败！请检查网络/安装源；若提示无法执行，可能是内核与系统运行库不匹配（iKuai 需 musl 构建）。" 31  
     }
     return 0
 }

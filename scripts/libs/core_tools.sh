@@ -37,6 +37,7 @@ core_check(){
 		COMMAND='"$TMPDIR/CrashCore run -D $BINDIR -C $TMPDIR/jsons"'
 	fi
 	if [ -z "$v" ]; then
+		logger "内核无法在当前系统执行（可能为架构或 glibc/musl 运行库不匹配）！" 31
 		rm -rf "$1" "$TMPDIR"/core_new
 		return 2
 	else
